@@ -1,8 +1,8 @@
 {
   "source": "GREENFEED",
   "region": "Miền Bắc",
-  "checked_at": "2026-12-02T00:31+07:00",
-  "last_source_date": "2026-11-30",
+  "checked_at": "2026-12-03T05:50+07:00",
+  "last_source_date": "2026-12-02",
   "records": [
     {
       "date": "2026-10-01",
@@ -1772,6 +1772,94 @@
       "price_type": "range_midpoint",
       "price_min": 34500,
       "price_max": 35500
+    },
+    {
+      "date": "2026-12-01",
+      "product": "Gà Mía",
+      "region": "Miền Bắc",
+      "price": 51750,
+      "source": "GREENFEED",
+      "source_url": "https://www.greenfeed.com.vn/thuc-an-chan-nuoi-gia-suc-gia-cam/ngay-01-12-2026-gia-heo-hoi-ghi-nhan-xu-huong-phuc-hoi-tai-hau-het-cac-khu-vuc-tren-ca-nuoc-ga-ri-ga-mia-va-ga-minh-du-khong-ghi-nhan-bien-dong-gia/",
+      "price_type": "range_midpoint",
+      "price_min": 50500,
+      "price_max": 53000
+    },
+    {
+      "date": "2026-12-01",
+      "product": "Gà Ri",
+      "region": "Miền Bắc",
+      "price": 50750,
+      "source": "GREENFEED",
+      "source_url": "https://www.greenfeed.com.vn/thuc-an-chan-nuoi-gia-suc-gia-cam/ngay-01-12-2026-gia-heo-hoi-ghi-nhan-xu-huong-phuc-hoi-tai-hau-het-cac-khu-vuc-tren-ca-nuoc-ga-ri-ga-mia-va-ga-minh-du-khong-ghi-nhan-bien-dong-gia/",
+      "price_type": "range_midpoint",
+      "price_min": 49500,
+      "price_max": 52000
+    },
+    {
+      "date": "2026-12-01",
+      "product": "Heo hơi",
+      "region": "Miền Bắc",
+      "price": 54500,
+      "source": "GREENFEED",
+      "source_url": "https://www.greenfeed.com.vn/thuc-an-chan-nuoi-gia-suc-gia-cam/ngay-01-12-2026-gia-heo-hoi-ghi-nhan-xu-huong-phuc-hoi-tai-hau-het-cac-khu-vuc-tren-ca-nuoc-ga-ri-ga-mia-va-ga-minh-du-khong-ghi-nhan-bien-dong-gia/",
+      "price_type": "reported_average",
+      "price_min": 54000,
+      "price_max": 56000
+    },
+    {
+      "date": "2026-12-01",
+      "product": "Vịt thịt",
+      "region": "Miền Bắc",
+      "price": 35000,
+      "source": "GREENFEED",
+      "source_url": "https://www.greenfeed.com.vn/thuc-an-chan-nuoi-gia-suc-gia-cam/ngay-01-12-2026-gia-heo-hoi-ghi-nhan-xu-huong-phuc-hoi-tai-hau-het-cac-khu-vuc-tren-ca-nuoc-ga-ri-ga-mia-va-ga-minh-du-khong-ghi-nhan-bien-dong-gia/",
+      "price_type": "range_midpoint",
+      "price_min": 34500,
+      "price_max": 35500
+    },
+    {
+      "date": "2026-12-02",
+      "product": "Gà Mía",
+      "region": "Miền Bắc",
+      "price": 51750,
+      "source": "GREENFEED",
+      "source_url": "https://www.greenfeed.com.vn/thuc-an-chan-nuoi-gia-suc-gia-cam/ngay-02-12-2026-gia-heo-hoi-ghi-nhan-xu-huong-giam-chu-yeu-tai-cac-tinh-mien-bac-va-tay-nam-bo-gia-ga-ri-va-ga-mia-tiep-giu-gia-so-voi-hom-qua/",
+      "price_type": "range_midpoint",
+      "price_min": 50500,
+      "price_max": 53000
+    },
+    {
+      "date": "2026-12-02",
+      "product": "Gà Ri",
+      "region": "Miền Bắc",
+      "price": 50750,
+      "source": "GREENFEED",
+      "source_url": "https://www.greenfeed.com.vn/thuc-an-chan-nuoi-gia-suc-gia-cam/ngay-02-12-2026-gia-heo-hoi-ghi-nhan-xu-huong-giam-chu-yeu-tai-cac-tinh-mien-bac-va-tay-nam-bo-gia-ga-ri-va-ga-mia-tiep-giu-gia-so-voi-hom-qua/",
+      "price_type": "range_midpoint",
+      "price_min": 49500,
+      "price_max": 52000
+    },
+    {
+      "date": "2026-12-02",
+      "product": "Heo hơi",
+      "region": "Miền Bắc",
+      "price": 54000,
+      "source": "GREENFEED",
+      "source_url": "https://www.greenfeed.com.vn/thuc-an-chan-nuoi-gia-suc-gia-cam/ngay-02-12-2026-gia-heo-hoi-ghi-nhan-xu-huong-giam-chu-yeu-tai-cac-tinh-mien-bac-va-tay-nam-bo-gia-ga-ri-va-ga-mia-tiep-giu-gia-so-voi-hom-qua/",
+      "price_type": "reported_average",
+      "price_min": 53500,
+      "price_max": 55500
+    },
+    {
+      "date": "2026-12-02",
+      "product": "Vịt thịt",
+      "region": "Miền Bắc",
+      "price": 34500,
+      "source": "GREENFEED",
+      "source_url": "https://www.greenfeed.com.vn/thuc-an-chan-nuoi-gia-suc-gia-cam/ngay-02-12-2026-gia-heo-hoi-ghi-nhan-xu-huong-giam-chu-yeu-tai-cac-tinh-mien-bac-va-tay-nam-bo-gia-ga-ri-va-ga-mia-tiep-giu-gia-so-voi-hom-qua/",
+      "price_type": "range_midpoint",
+      "price_min": 34000,
+      "price_max": 35000
     }
   ]
 }
