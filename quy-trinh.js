@@ -109,26 +109,23 @@
       var l = r.l, row = el('div', 'plan-row' + (l.id === flashId ? ' flash' : ''));
       var top = el('div', 'plan-rtop');
       var name = el('div', 'plan-name');
-      name.append(el('b', null, (idx + 1) + '. ' + l.code), el('span', null, ' ' + [l.company, l.brand !== l.company ? l.brand : ''].filter(Boolean).join(' · ') + ' · ' + l.bag + ' kg/bao'));
+      name.append(el('b', null, (idx + 1) + '. ' + l.code), el('span', null, ' ' + (l.brand || l.company) + ' · ' + l.bag + 'kg · ' + l.description));
       var rm = el('button', 'plan-rm', '×'); rm.type = 'button'; rm.setAttribute('aria-label', 'Bỏ ' + l.code);
       rm.onclick = function () { S.lines = S.lines.filter(function (x) { return x !== l; }); save(); refreshCatalogMarks(); draw(); };
       top.append(name, rm);
-      var desc = el('div', 'plan-desc', l.description);
-      var grid = el('div', 'plan-grid');
-      function field(label, value, on, suffix) {
+      var line = el('div', 'plan-line');
+      function field(label, value, on, unit) {
         var w = el('label', 'plan-f'); var i = el('input'); i.type = 'number'; i.inputMode = 'decimal'; i.min = '0'; i.step = 'any'; i.value = value ? String(value) : '';
-        i.placeholder = '0'; i.onchange = function () { on(num(i.value)); save(); draw(); };
-        w.append(el('span', null, label), i); if (suffix) w.append(el('small', null, suffix)); return w;
+        i.placeholder = '0'; i.setAttribute('aria-label', label); i.onchange = function () { on(num(i.value)); save(); draw(); };
+        w.append(el('span', null, label), i, el('small', null, unit)); return w;
       }
-      grid.append(
-        field('CS riêng', l.policy, function (v) { l.policy = v; }, 'đ/kg'),
-        field(S.heads > 1 ? 'Kg / con' : 'Số kg', l.kg, function (v) { l.kg = v; }, Math.round((l.kg || 0) / (l.bag || 1) * 100) / 100 + ' bao' + (S.heads > 1 ? '/con' : '')));
+      line.append(
+        field('CS', l.policy, function (v) { l.policy = v; }, 'đ/kg'),
+        field('SL', l.kg, function (v) { l.kg = v; }, 'kg'));
       var res = el('div', 'plan-res');
-      res.append(el('span', null, 'Giá ' + money(l.priceKg) + (l.policy ? ' − ' + money(l.policy) + ' = ' : ' → ') ),
-        el('b', null, money(r.net) + ' đ/kg'),
-        el('span', null, ' · ' + money(r.perHead) + ' đ' + (S.heads > 1 ? '/con' : '')));
-      if (S.heads > 1) res.append(el('small', null, 'Cả đàn: ' + money(r.kgAll) + ' kg ≈ ' + r.bags + ' bao · ' + money(r.costAll) + ' đ'));
-      row.append(top, desc, grid, res);
+      res.append(el('b', null, money(r.net) + ' đ/kg'), el('span', 'plan-tot', money(r.perHead) + ' đ'));
+      line.append(res);
+      row.append(top, line);
       list.append(row);
     });
     panel.append(list);
