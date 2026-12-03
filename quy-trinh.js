@@ -68,7 +68,8 @@
         save();
       }
       b.textContent = '✓'; b.classList.add('on');
-      flashId = p.id; show(true);
+      flashId = p.id; open = false; draw();
+      bubble.classList.remove('bump'); void bubble.offsetWidth; bubble.classList.add('bump');
     };
     return b;
   }
