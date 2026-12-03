@@ -17,7 +17,7 @@
   var open = false, active = false, flashId = '';
 
   function load() {
-    try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && Array.isArray(s.lines)) return { heads: num(s.heads) || 1, title: s.title || '', lines: s.lines }; } catch (e) {}
+    try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && Array.isArray(s.lines)) return { heads: 1, title: s.title || '', lines: s.lines }; } catch (e) {}
     return { heads: 1, title: '', lines: [] };
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
@@ -98,15 +98,11 @@
     var keepScroll = panel.scrollTop;
     panel.replaceChildren();
     var head = el('div', 'plan-head');
-    var ttl = el('input', 'plan-title'); ttl.type = 'text'; ttl.placeholder = 'Tên quy trình (vd: Heo thịt trại anh Ba)'; ttl.value = S.title; ttl.maxLength = 80;
+    var ttl = el('input', 'plan-title'); ttl.type = 'text'; ttl.placeholder = 'Tên bảng (vd: Báo giá trại anh Ba)'; ttl.value = S.title; ttl.maxLength = 80;
     ttl.oninput = function () { S.title = ttl.value; save(); };
     var close = el('button', 'plan-x', '⌄'); close.type = 'button'; close.setAttribute('aria-label', 'Thu gọn'); close.onclick = function () { show(false); };
     head.append(ttl, close);
-    var hrow = el('label', 'plan-heads');
-    var hi = el('input'); hi.type = 'number'; hi.inputMode = 'numeric'; hi.min = '1'; hi.step = '1'; hi.value = String(S.heads);
-    hi.onchange = function () { S.heads = Math.max(1, Math.round(num(hi.value)) || 1); save(); draw(); };
-    hrow.append(el('span', null, 'Số con'), hi, el('small', 'plan-hint', 'Nhập kg cám cho 1 con ở từng mã'));
-    panel.append(head, hrow);
+    panel.append(head);
 
     var list = el('div', 'plan-list');
     t.rows.forEach(function (r, idx) {
@@ -149,7 +145,7 @@
     var clr = el('button', 'plan-btn', 'Xóa hết'); clr.type = 'button';
     clr.onclick = function () { if (clr.dataset.sure) { S.lines = []; S.title = ''; save(); refreshCatalogMarks(); open = false; draw(); } else { clr.dataset.sure = '1'; clr.textContent = 'Bấm lần nữa để xóa'; setTimeout(function () { delete clr.dataset.sure; clr.textContent = 'Xóa hết'; }, 2500); } };
     acts.append(cp, clr);
-    sum.append(acts, el('small', 'plan-note', 'Bảng chỉ lưu trên máy này. Giá tự cập nhật theo bảng giá mới nhất.'));
+    sum.append(acts);
     panel.append(sum);
     panel.scrollTop = keepScroll;
     if (flashId) { var f = panel.querySelector('.plan-row.flash'); if (f && f.scrollIntoView) f.scrollIntoView({ block: 'nearest' }); flashId = ''; }
