@@ -58,3 +58,10 @@ Các tệp liên quan: `pdf-export.js` (tạo PDF), `pdf-fonts.js` (font tiếng
 - `admin.html`: đăng nhập admin, duyệt hoặc từ chối thành viên, đặt lại thiết bị, cập nhật bảng giá. Phần *Thống kê sử dụng* vẫn dùng mật khẩu riêng.
 - Trong Supabase: Authentication → Providers → Email → tắt **Confirm email** để người đăng ký không bị kẹt.
 - Thanh dưới có 4 mục: Thị trường, Bảng giá, Công cụ (Tính toán + Tiện ích), Mini game.
+
+## Mini game "Gom đàn về trại"
+
+- Nằm ở mục **Mini game** trên thanh dưới. Toàn bộ game ở trong `game.js` (không cần thư viện, không gửi dữ liệu đi đâu ngoài nhật ký `game` của `track.js`).
+- Game đi cảnh 3 màn: Đồng cỏ (cứu heo), Kho cám (cứu gà), Bờ ao (đánh Cáo Già, cứu bò). Có nút cảm ứng ◀ ▶ NHẢY, nút ⛶ để chơi toàn màn hình, và lưu kỷ lục cùng màn đang chơi trên từng máy.
+- Muốn sửa màn chơi: mở `game.js`, tìm các mảng `L1`, `L2`, `L3`. Mỗi ký tự là một ô, chú thích ký hiệu nằm ở đầu file.
+
