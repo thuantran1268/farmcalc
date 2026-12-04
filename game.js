@@ -54,7 +54,10 @@
   function lsGet(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function track(d) { try { if (window.farmTrack) window.farmTrack('game', d); } catch (e) {} }
-  var save = lsGet('fcGameSave', null) || { level: 0, best: 0 };
+  function myEmail() { try { return window.farmUserEmail ? String(window.farmUserEmail() || '').toLowerCase() : ''; } catch (e) { return ''; } }
+  function saveKey() { var e = myEmail(); return 'fcGameSave' + (e ? ':' + e : ''); }
+  function loadSave() { var v = lsGet(saveKey(), null) || lsGet('fcGameSave', null) || {}; return { level: v.level || 0, best: v.best || 0 }; }
+  var save = loadSave();
   var muted = !!lsGet('fcGameMute', false), musicOn = lsGet('fcGameMusic', true) !== false;
 
   /* ---------- Giao diện ---------- */
@@ -91,12 +94,39 @@
     '.fg-full .fg-pad button{pointer-events:auto;opacity:.6;background:rgba(20,57,47,.85)}',
     '.fg-full .fg-pad button.fg-jump{background:rgba(249,115,22,.85)}',
     '.fg-full .fg-help{display:none}',
-    'body.fg-lock{overflow:hidden}'
+    'body.fg-lock{overflow:hidden}',
+    '.fg-ticker{overflow:hidden;white-space:nowrap;margin:0 0 8px;padding:7px 0;border-radius:10px;background:#14392f;color:#ffd75e;font:700 13px/1.2 system-ui,sans-serif}',
+    '.fg-ticker[hidden],.fg-board[hidden]{display:none}',
+    '.fg-tk{display:inline-block;padding-left:100%;animation:fgtk 20s linear infinite}',
+    '@keyframes fgtk{from{transform:translateX(0)}to{transform:translateX(-100%)}}',
+    '@media (prefers-reduced-motion:reduce){.fg-tk{animation:none;padding-left:10px;white-space:normal}}',
+    '.fg-board{margin-top:12px;border:1px solid var(--fc-bd,#d8dce3);border-radius:14px;padding:10px 12px;background:#fff}',
+    '.fg-bh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}',
+    '.fg-bh b{font-size:15px}.fg-bh span{display:flex;gap:4px}',
+    '.fg-bh button{border:1.5px solid var(--fc-bd,#d8dce3);background:#fff;border-radius:999px;font:600 12px system-ui,sans-serif;cursor:pointer;color:inherit;min-height:32px;padding:0 10px}',
+    '.fg-board ol{list-style:none;margin:0;padding:0}',
+    '.fg-board li{display:flex;gap:8px;align-items:center;padding:7px 6px;border-bottom:1px solid #eef1ee;font-size:14px}',
+    '.fg-board li:last-child{border-bottom:0}',
+    '.fg-board li .r{width:28px;text-align:center;font-weight:800;color:var(--fc-mute,#5e7067);flex:0 0 auto}',
+    '.fg-board li.t .r{font-size:18px}',
+    '.fg-board li .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '.fg-board li .s{font-weight:800;font-variant-numeric:tabular-nums}',
+    '.fg-board li.me{background:#fff7ed;border-radius:8px;border-bottom-color:transparent}',
+    '.fg-bme,.fg-bmsg{margin:8px 0 0;font-size:13px;line-height:1.4;color:var(--fc-mute,#5e7067)}',
+    '.fg-bmsg:empty{display:none}',
+    '.fg-name{display:flex;gap:6px;margin-top:8px;width:100%;max-width:340px}',
+    '.fg-name[hidden]{display:none}',
+    '.fg-name input{flex:1;min-width:0;min-height:40px;border:1.5px solid #c9ced6;border-radius:10px;padding:0 10px;font:inherit;font-size:16px;color:#15392f;background:#fff}',
+    '.fg-name button{min-height:40px;padding:0 14px;border:0;border-radius:10px;background:#f97316;color:#fff;font:700 14px system-ui,sans-serif;cursor:pointer;white-space:nowrap}',
+    '.fg-ov .fg-name{margin:2px 0}.fg-ov .fg-name button{box-shadow:none}',
+    '.fg-full .fg-board,.fg-full .fg-ticker{display:none}',
+    '.fg-toast{z-index:6!important}'
   ].join('\n');
   document.head.appendChild(css);
 
   root.innerHTML =
     '<div class="fg-wrap">' +
+      '<div class="fg-ticker" hidden aria-live="off"><div class="fg-tk"></div></div>' +
       '<div class="fg-stage">' +
         '<canvas width="' + W + '" height="' + H + '" aria-label="Màn hình game Gom đàn về trại"></canvas>' +
         '<div class="fg-hud" aria-hidden="true"><span data-h="cam">🌾 0</span><span data-h="score">⭐ 0</span><span data-h="lives">❤️ 3</span><span data-h="time">⏱ 300</span><span class="fg-sp"></span></div>' +
@@ -106,6 +136,7 @@
       '</div>' +
       '<div class="fg-pad"><div class="fg-dir"><button type="button" data-k="left" aria-label="Sang trái">◀</button><button type="button" data-k="right" aria-label="Sang phải">▶</button></div><button type="button" class="fg-jump" data-k="jump" aria-label="Nhảy">NHẢY</button></div>' +
       '<p class="fg-help">Mẹo: xoay ngang điện thoại để game tự phóng to toàn màn hình. 🎵 bật tắt nhạc nền, 🔊 bật tắt tiếng động. Trên máy tính dùng phím ← → và phím cách (Space) để nhảy.</p>' +
+      '<div class="fg-board" hidden><div class="fg-bh"><b>🏆 Bảng xếp hạng</b><span><button type="button" data-b="name">Đổi biệt danh</button><button type="button" data-b="refresh" aria-label="Tải lại bảng xếp hạng">↻</button></span></div><ol></ol><p class="fg-bme"></p><form class="fg-name" hidden><input type="text" maxlength="20" placeholder="Biệt danh (2–20 ký tự)" aria-label="Biệt danh" autocomplete="nickname"><button type="submit">Lưu</button></form><p class="fg-bmsg" role="status"></p></div>' +
     '</div>';
 
   var wrap = root.querySelector('.fg-wrap'), stage = root.querySelector('.fg-stage');
@@ -482,7 +513,7 @@
   }
   function afterDeath() {
     lives--;
-    if (lives <= 0) { state = 'over'; track('thua-man-' + (levelIdx + 1)); recordBest(); showOverlay('over'); return; }
+    if (lives <= 0) { state = 'over'; track('thua-man-' + (levelIdx + 1)); recordBest(); showOverlay('over'); pushScore(true); return; }
     timeLeft = LEVEL_TIME; timeTick = 0;
     spawnPlayer(); player.inv = 90;
     camX = clamp(player.x - W * 0.4, 0, cols * T - W);
@@ -563,11 +594,11 @@
     if (clearT === 110) {
       score += bonus;
       var next = levelIdx + 1;
-      if (next >= LEVELS.length) { state = 'win'; save.level = 0; recordBest(); track('pha-dao'); showOverlay('win'); }
-      else { state = 'cleared'; save.level = Math.max(save.level, next); recordBest(); track('qua-man-' + (levelIdx + 1)); showOverlay('cleared'); }
+      if (next >= LEVELS.length) { state = 'win'; save.level = 0; recordBest(); track('pha-dao'); showOverlay('win'); pushScore(true); }
+      else { state = 'cleared'; save.level = Math.max(save.level, next); recordBest(); track('qua-man-' + (levelIdx + 1)); showOverlay('cleared'); pushScore(false); }
     }
   }
-  function recordBest() { if (score > save.best) { save.best = score; save.newBest = true; } else save.newBest = false; lsSet('fcGameSave', { level: save.level, best: save.best }); }
+  function recordBest() { if (score > save.best) { save.best = score; save.newBest = true; } else save.newBest = false; lsSet(saveKey(), { level: save.level, best: save.best }); }
 
   /* ---------- Vẽ ---------- */
   function drawBg() {
@@ -711,7 +742,7 @@
     if (kind === 'title') {
       h = '<h3>GOM ĐÀN VỀ TRẠI</h3><p>Chuột và Cáo Già phá chuồng, heo, gà, bò chạy tán loạn! Qua 3 màn lùa cả đàn về trại. Nhảy lên đầu kẻ địch để hạ, húc thùng <b>?</b> lấy <b>bao cám</b> làm khiên.</p>' +
         '<div class="fg-btns">' + (save.level > 0 ? '<button type="button" data-o="cont">Chơi tiếp màn ' + (save.level + 1) + '</button><button type="button" class="fg-alt" data-o="new">Chơi từ đầu</button>' : '<button type="button" data-o="new">Bắt đầu chơi</button>') + '</div>' +
-        (save.best ? '<p>Kỷ lục trên máy này: <b>' + save.best.toLocaleString('vi-VN') + '</b> điểm</p>' : '');
+        (save.best ? '<p>Kỷ lục của bạn: <b>' + save.best.toLocaleString('vi-VN') + '</b> điểm' + (net.me && net.me.rank ? ' · Hạng #' + net.me.rank : '') + '</p>' : '');
     } else if (kind === 'intro') {
       h = '<h3>Màn ' + (levelIdx + 1) + ': ' + L.name + '</h3><p>Tìm và lùa <b>' + L.animalName + '</b> về chuồng ở cuối màn.' + (levelIdx === 2 ? ' Coi chừng Cáo Già đang canh chuồng!' : '') + '</p><div class="fg-btns"><button type="button" data-o="go">Chơi!</button></div>';
     } else if (kind === 'pause') {
@@ -719,9 +750,9 @@
     } else if (kind === 'cleared') {
       h = '<h3>Đã lùa ' + L.animalName + ' về chuồng!</h3><p>Thưởng về đích: +' + bonus.toLocaleString('vi-VN') + ' (thời gian còn ' + timeLeft + ' giây)</p><p>Tổng điểm: <b>' + score.toLocaleString('vi-VN') + '</b></p><div class="fg-btns"><button type="button" data-o="next">Sang màn ' + (levelIdx + 2) + '</button></div>';
     } else if (kind === 'over') {
-      h = '<h3>Hết mạng rồi!</h3><p>Điểm: <b>' + score.toLocaleString('vi-VN') + '</b>' + (save.newBest ? ' · Kỷ lục mới! 🎉' : ' · Kỷ lục: ' + save.best.toLocaleString('vi-VN')) + '</p><div class="fg-btns"><button type="button" data-o="retry">Chơi lại màn ' + (levelIdx + 1) + '</button><button type="button" class="fg-alt" data-o="menu">Về menu</button></div>';
+      h = '<h3>Hết mạng rồi!</h3><p>Điểm: <b>' + score.toLocaleString('vi-VN') + '</b>' + (save.newBest ? ' · Kỷ lục mới! 🎉' : ' · Kỷ lục: ' + save.best.toLocaleString('vi-VN')) + '</p>' + netBlock() + '<div class="fg-btns"><button type="button" data-o="retry">Chơi lại màn ' + (levelIdx + 1) + '</button><button type="button" class="fg-alt" data-o="menu">Về menu</button></div>';
     } else if (kind === 'win') {
-      h = '<h3>Cả đàn đã về trại! 🐷🐔🐮</h3><p>Bạn đã hạ Cáo Già và lùa đủ heo, gà, bò về chuồng.</p><p>Tổng điểm: <b>' + score.toLocaleString('vi-VN') + '</b>' + (save.newBest ? ' · Kỷ lục mới! 🎉' : ' · Kỷ lục: ' + save.best.toLocaleString('vi-VN')) + '</p><div class="fg-btns"><button type="button" data-o="new">Chơi lại từ đầu</button></div>';
+      h = '<h3>Cả đàn đã về trại! 🐷🐔🐮</h3><p>Bạn đã hạ Cáo Già và lùa đủ heo, gà, bò về chuồng.</p><p>Tổng điểm: <b>' + score.toLocaleString('vi-VN') + '</b>' + (save.newBest ? ' · Kỷ lục mới! 🎉' : ' · Kỷ lục: ' + save.best.toLocaleString('vi-VN')) + '</p>' + netBlock() + '<div class="fg-btns"><button type="button" data-o="new">Chơi lại từ đầu</button></div>';
     }
     ov.innerHTML = h; ov.hidden = false; wrap.classList.add('fg-menu');
     var b = ov.querySelector('button'); if (b && !matchMedia('(pointer:coarse)').matches) b.focus({ preventScroll: true });
@@ -824,12 +855,134 @@
     musicUpdate();
     render();
   }
-  function startLoop() { if (!raf) { last = 0; raf = requestAnimationFrame(frame); } onOrient(); }
+  function startLoop() { if (!raf) { last = 0; raf = requestAnimationFrame(frame); if (visible()) refreshNet(); } onOrient(); }
   function stopLoop() { if (raf) cancelAnimationFrame(raf); raf = 0; pause(); resetInput(); music.stop(); if (autoFull) { autoFull = false; toggleFull(false); } }
   var sec = document.getElementById('fc-game');
   if (sec) new MutationObserver(function () { if (visible()) startLoop(); }).observe(sec, { attributes: true, attributeFilter: ['hidden'] });
   document.addEventListener('visibilitychange', function () { if (document.hidden) pause(); });
 
+
+  /* ---------- Lưu điểm theo tài khoản + bảng xếp hạng (Supabase, xem schema-game.sql) ---------- */
+  var net = { me: null, top: null, err: '', email: null, nameOpen: false };
+  var board = root.querySelector('.fg-board'), ticker = root.querySelector('.fg-ticker'), tk = root.querySelector('.fg-tk');
+  function gate() { var g = window.farmPriceGate; return g && g.configured && g.gameRpc ? g : null; }
+  function api(name, args) {
+    var g = gate(), em = myEmail();
+    if (!g) return Promise.reject(new Error('nocfg'));
+    if (!em) return Promise.reject(new Error('nologin'));
+    args = args || {}; args.p_email = em;
+    return g.gameRpc(name, args);
+  }
+  function netErr(e) {
+    var m = String((e && e.message) || e);
+    if (/name_taken/.test(m)) return 'Biệt danh này đã có người dùng, chọn tên khác nhé.';
+    if (/bad_name/.test(m)) return 'Biệt danh cần từ 2 đến 20 ký tự.';
+    if (/nologin|not_allowed|not_logged_in/.test(m)) return 'Đăng nhập để lưu điểm và lên bảng xếp hạng.';
+    if (/Could not find|PGRST202|does not exist|404/.test(m)) return 'Bảng xếp hạng chưa được bật (cần chạy schema-game.sql).';
+    if (/fetch|network|Load failed/i.test(m)) return 'Không kết nối được mạng.';
+    return 'Chưa tải được bảng xếp hạng.';
+  }
+  function fmt(n) { return Number(n || 0).toLocaleString('vi-VN'); }
+  function applyMe(me, fromServerLoad) {
+    if (!me) return;
+    net.me = me;
+    if (me.best > save.best) save.best = me.best;
+    if (fromServerLoad && typeof me.level === 'number' && (me.best > 0 || me.level > 0)) save.level = me.level;
+    lsSet(saveKey(), { level: save.level, best: save.best });
+  }
+  function refreshNet() {
+    if (!gate()) { drawBoard(); return Promise.resolve(); }
+    var em = myEmail();
+    if (em !== net.email) { net.email = em; net.me = null; net.top = null; save = loadSave(); if (state === 'title') showOverlay('title'); }
+    return Promise.all([
+      api('farmcalc_game_me').then(function (me) { applyMe(me, true); }),
+      api('farmcalc_game_top').then(function (t) { net.top = t || []; })
+    ]).then(function () { net.err = ''; }, function (e) { net.err = netErr(e); })
+      .then(function () { drawBoard(); if (state === 'title' && !ov.hidden) showOverlay('title'); });
+  }
+  function pushScore(finished) {
+    if (!gate()) return;
+    var prev = net.me && net.me.rank;
+    api('farmcalc_game_save', { p_score: Math.min(score, 60000), p_level: save.level, p_finished: !!finished })
+      .then(function (me) {
+        applyMe(me, false); net.err = '';
+        if (me && me.rank && me.rank <= 3 && (!prev || me.rank < prev)) toast('🏆 Bạn đang đứng Top ' + me.rank + '!', 3000);
+        return api('farmcalc_game_top').then(function (t) { net.top = t || []; });
+      })
+      .catch(function (e) { net.err = netErr(e); })
+      .then(function () { drawBoard(); updateRankLine(); });
+  }
+  function needName() { return !!(gate() && myEmail() && !net.err && net.me && !net.me.nickname); }
+  function netBlock() {
+    if (!gate()) return '';
+    var h = '<p class="fg-rank">' + rankText() + '</p>';
+    if (needName()) h += '<p>Đặt biệt danh để lên bảng xếp hạng:</p><form class="fg-name"><input type="text" maxlength="20" placeholder="Biệt danh (2–20 ký tự)" aria-label="Biệt danh"><button type="submit">Lưu</button></form>';
+    return h;
+  }
+  function rankText() {
+    if (net.err) return net.err;
+    if (!net.me) return 'Đang lưu điểm…';
+    if (!net.me.nickname) return '';
+    return net.me.rank ? '🏆 Hạng của bạn: #' + net.me.rank + ' · kỷ lục ' + fmt(net.me.best) : '';
+  }
+  function updateRankLine() {
+    var el = ov.querySelector('.fg-rank'); if (el) el.textContent = rankText();
+    if (!needName()) { var f = ov.querySelector('.fg-name'); if (f) { if (f.previousElementSibling && f.previousElementSibling.tagName === 'P') f.previousElementSibling.remove(); f.remove(); } }
+    else if (!ov.querySelector('.fg-name') && (state === 'over' || state === 'win')) showOverlay(state);
+  }
+  function drawBoard() {
+    if (!gate()) { board.hidden = true; ticker.hidden = true; return; }
+    board.hidden = false;
+    var ol = board.querySelector('ol'), me = board.querySelector('.fg-bme'), msg = board.querySelector('.fg-bmsg'), form = board.querySelector('.fg-name'), nb = board.querySelector('[data-b=name]');
+    ol.textContent = '';
+    var top = net.top || [], medals = ['🥇', '🥈', '🥉'];
+    top.forEach(function (r, i) {
+      var li = document.createElement('li'), a = document.createElement('span'), n = document.createElement('span'), sc = document.createElement('span');
+      a.className = 'r'; a.textContent = i < 3 ? medals[i] : String(i + 1);
+      n.className = 'n'; n.textContent = r.nickname;
+      sc.className = 's'; sc.textContent = fmt(r.best);
+      if (i < 3) li.className = 't';
+      if (net.me && net.me.nickname && r.nickname === net.me.nickname) li.className += ' me';
+      li.append(a, n, sc); ol.append(li);
+    });
+    if (!top.length && !net.err && net.top) { var li0 = document.createElement('li'); li0.textContent = 'Chưa có ai trên bảng. Chơi ngay để giành Top 1!'; ol.append(li0); }
+    if (!net.top && !net.err) { var li1 = document.createElement('li'); li1.textContent = 'Đang tải…'; ol.append(li1); }
+    var t = '';
+    if (net.me && net.me.nickname) t = 'Bạn: ' + net.me.nickname + (net.me.rank ? ' · hạng #' + net.me.rank : '') + ' · kỷ lục ' + fmt(net.me.best);
+    else if (net.me && !net.err) t = 'Bạn chưa có biệt danh. Đặt biệt danh để tên bạn hiện trên bảng.';
+    me.textContent = t;
+    nb.hidden = !!net.err || !net.me;
+    nb.textContent = net.me && net.me.nickname ? 'Đổi biệt danh' : 'Đặt biệt danh';
+    form.hidden = !(net.nameOpen || (net.me && !net.me.nickname && !net.err));
+    if (net.err) msg.textContent = net.err; else if (msg.dataset.keep !== '1') msg.textContent = '';
+    if (top.length && !net.err) {
+      var parts = top.slice(0, 3).map(function (r, i) { return medals[i] + ' Top ' + (i + 1) + ': ' + r.nickname + ' · ' + fmt(r.best) + ' điểm'; });
+      if (net.me && net.me.rank > 3) parts.push('Bạn đang hạng #' + net.me.rank + ', cố lên!');
+      var txt = '🏆 BẢNG VÀNG GOM ĐÀN VỀ TRẠI   ' + parts.join('     ·     ');
+      if (tk.textContent !== txt) { tk.textContent = txt; tk.style.animationDuration = Math.max(14, txt.length * 0.22) + 's'; }
+      ticker.hidden = false;
+    } else ticker.hidden = true;
+  }
+  function submitName(form) {
+    var input = form.querySelector('input'), btn = form.querySelector('button'), msg = board.querySelector('.fg-bmsg');
+    var v = input.value.replace(/\s+/g, ' ').trim();
+    if (v.length < 2 || v.length > 20) { msg.textContent = 'Biệt danh cần từ 2 đến 20 ký tự.'; msg.dataset.keep = '1'; if (form.closest('.fg-ov')) toast('Biệt danh cần từ 2 đến 20 ký tự.'); return; }
+    btn.disabled = true;
+    api('farmcalc_game_set_name', { p_nickname: v }).then(function (me) {
+      applyMe(me, false); net.nameOpen = false; msg.dataset.keep = ''; input.value = '';
+      toast('Đã lưu biệt danh: ' + me.nickname, 2000);
+      return api('farmcalc_game_top').then(function (t) { net.top = t || []; });
+    }).catch(function (e) {
+      var m = netErr(e); msg.textContent = m; msg.dataset.keep = '1'; if (form.closest('.fg-ov')) toast(m, 2500);
+    }).then(function () { btn.disabled = false; drawBoard(); updateRankLine(); });
+  }
+  root.addEventListener('submit', function (e) { var f = e.target.closest('.fg-name'); if (!f) return; e.preventDefault(); submitName(f); });
+  board.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-b]'); if (!b) return;
+    if (b.dataset.b === 'refresh') { board.querySelector('.fg-bmsg').dataset.keep = ''; refreshNet(); }
+    else if (b.dataset.b === 'name') { net.nameOpen = !net.nameOpen; drawBoard(); if (net.nameOpen) { var inp = board.querySelector('.fg-name input'); inp.value = (net.me && net.me.nickname) || ''; inp.focus(); } }
+  });
+  window.addEventListener('farm-gate', function () { if (visible()) refreshNet(); });
 
   showOverlay('title');
   startLoop();

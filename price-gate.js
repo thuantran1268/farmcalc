@@ -436,6 +436,7 @@
     openPrices: function () { return anonRpc('farmcalc_get_open_prices', {}); },
     quickEmailOk: function (email) { return anonRpc('farmcalc_quick_email_ok', { p_email: email }); },
     configured: configured,
+    gameRpc: function (name, args) { return session ? rpc(name, args) : anonRpc(name, args); },
     user: function () { return { email: who || (session && session.email) || '', name: myName, phone: myPhone, role: role }; }
   };
 

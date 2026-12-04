@@ -63,5 +63,6 @@ Các tệp liên quan: `pdf-export.js` (tạo PDF), `pdf-fonts.js` (font tiếng
 
 - Nằm ở mục **Mini game** trên thanh dưới. Toàn bộ game ở trong `game.js` (không cần thư viện, không gửi dữ liệu đi đâu ngoài nhật ký `game` của `track.js`).
 - Game đi cảnh 3 màn: Đồng cỏ (cứu heo), Kho cám (cứu gà), Bờ ao (đánh Cáo Già, cứu bò). Có nút cảm ứng ◀ ▶ NHẢY, nút ⛶ để chơi toàn màn hình, và lưu kỷ lục cùng màn đang chơi trên từng máy.
+- **Bảng xếp hạng Top 10 và lưu điểm theo tài khoản:** chạy `schema-game.sql` một lần trong Supabase → SQL Editor (sau `schema-bang-gia.sql`). Cả tài khoản đăng ký và email công ty vào nhanh đều được lưu điểm. Người chơi tự đặt biệt danh (không trùng nhau), bảng chỉ hiện biệt danh và điểm, không hiện email. Điểm do trình duyệt gửi lên nên vẫn có thể bị gian lận; máy chủ chỉ chặn số điểm vô lý.
 - Muốn sửa màn chơi: mở `game.js`, tìm các mảng `L1`, `L2`, `L3`. Mỗi ký tự là một ô, chú thích ký hiệu nằm ở đầu file.
 
