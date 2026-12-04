@@ -1,8 +1,8 @@
 {
   "source": "GREENFEED",
   "region": "Miền Bắc",
-  "checked_at": "2026-12-03T05:50+07:00",
-  "last_source_date": "2026-12-02",
+  "checked_at": "2026-12-04T09:04+07:00",
+  "last_source_date": "2026-12-03",
   "records": [
     {
       "date": "2026-10-01",
@@ -1860,6 +1860,50 @@
       "price_type": "range_midpoint",
       "price_min": 34000,
       "price_max": 35000
+    },
+    {
+      "date": "2026-12-03",
+      "product": "Gà Mía",
+      "region": "Miền Bắc",
+      "price": 51750,
+      "source": "GREENFEED",
+      "source_url": "https://www.greenfeed.com.vn/thuc-an-chan-nuoi-gia-suc-gia-cam/ngay-03-12-2026-gia-heo-hoi-ghi-nhan-xu-huong-giam-nhe-tai-hau-het-cac-khu-vuc-gia-ga-ri-ga-mia-va-ga-minh-du-giu-on-dinh-so-voi-hom-qua/",
+      "price_type": "range_midpoint",
+      "price_min": 50500,
+      "price_max": 53000
+    },
+    {
+      "date": "2026-12-03",
+      "product": "Gà Ri",
+      "region": "Miền Bắc",
+      "price": 50750,
+      "source": "GREENFEED",
+      "source_url": "https://www.greenfeed.com.vn/thuc-an-chan-nuoi-gia-suc-gia-cam/ngay-03-12-2026-gia-heo-hoi-ghi-nhan-xu-huong-giam-nhe-tai-hau-het-cac-khu-vuc-gia-ga-ri-ga-mia-va-ga-minh-du-giu-on-dinh-so-voi-hom-qua/",
+      "price_type": "range_midpoint",
+      "price_min": 49500,
+      "price_max": 52000
+    },
+    {
+      "date": "2026-12-03",
+      "product": "Heo hơi",
+      "region": "Miền Bắc",
+      "price": 53500,
+      "source": "GREENFEED",
+      "source_url": "https://www.greenfeed.com.vn/thuc-an-chan-nuoi-gia-suc-gia-cam/ngay-03-12-2026-gia-heo-hoi-ghi-nhan-xu-huong-giam-nhe-tai-hau-het-cac-khu-vuc-gia-ga-ri-ga-mia-va-ga-minh-du-giu-on-dinh-so-voi-hom-qua/",
+      "price_type": "reported_average",
+      "price_min": 50500,
+      "price_max": 55500
+    },
+    {
+      "date": "2026-12-03",
+      "product": "Vịt thịt",
+      "region": "Miền Bắc",
+      "price": 34000,
+      "source": "GREENFEED",
+      "source_url": "https://www.greenfeed.com.vn/thuc-an-chan-nuoi-gia-suc-gia-cam/ngay-03-12-2026-gia-heo-hoi-ghi-nhan-xu-huong-giam-nhe-tai-hau-het-cac-khu-vuc-gia-ga-ri-ga-mia-va-ga-minh-du-giu-on-dinh-so-voi-hom-qua/",
+      "price_type": "range_midpoint",
+      "price_min": 33500,
+      "price_max": 34500
     }
   ]
 }
