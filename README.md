@@ -73,3 +73,7 @@ Các tệp liên quan: `pdf-export.js` (tạo PDF), `pdf-fonts.js` (font tiếng
 - Gõ tên khách ở phần C (kết quả) hoặc D (kế hoạch) thì địa chỉ, SĐT, vật nuôi, quy mô, sản lượng tự điền từ danh sách khách. Phần D tự lấy khách của ngày mai từ **Kế hoạch tuần** (dán từ Excel). Có ô ghi chú cho ngày nghỉ phép, họp.
 - Bấm **Tạo báo cáo** rồi **Sao chép** để dán vào nhóm. Chỉnh sửa thông tin khách được lưu lại cho đúng khách đó.
 - **Dữ liệu chỉ lưu trên máy này** (localStorage, tách theo email đăng nhập), không gửi lên Supabase hay GitHub. Danh sách khách và số điện thoại cố ý **không** nằm trong mã vì kho này công khai. Dùng nút **Sao lưu danh sách khách** / **Nhập danh sách khách** (trong khung Kế hoạch tuần) để sao lưu hoặc chuyển sang máy khác.
+
+
+### Đồng bộ Báo cáo ngày theo tài khoản
+Chạy `schema-bao-cao-ngay.sql` một lần trong Supabase SQL Editor. Tài khoản đã được duyệt sẽ tự lưu/tải danh sách khách, kế hoạch tuần và bản nháp qua bảng riêng `farmcalc_baocao`; không có dữ liệu khách nào nằm trong repo.
