@@ -4,10 +4,12 @@
    - Chữ ký: chụp ảnh (tự tách nền) hoặc ký tay, kéo / xoay / co giãn, lưu cùng giấy.
    - Xuất ảnh PNG để gửi Zalo. Dữ liệu khách chỉ lưu trên máy này (localStorage). */
 (function () {
+  function uqMake(CFG) {
   'use strict';
-  var KEY = 'farmcalc-uyquyen-v2';
+  var KM = CFG.type === 'km';
+  var KEY = KM ? 'farmcalc-uyquyen-km-v1' : 'farmcalc-uyquyen-v2';
   var FW = 200, FH = 62; // khung chữ ký trên tờ giấy (px)
-  var TPL = window.UQ_TPL || { company: 'Công ty ...', short: '', code: '', ver: '', verDate: '', logo: '' };
+  var TPL = (KM ? window.UQ_TPL_KM : window.UQ_TPL) || { company: 'Công ty ...', short: '', code: '', ver: '', verDate: '', logo: '' };
 
   function h(tag, props) {
     var el = document.createElement(tag);
@@ -88,7 +90,22 @@
     ['month', 'Nhận tiền chiết khấu tháng', 'month'], ['amount', 'Số tiền (đồng)', 'money'], ['words', 'Bằng chữ (tự viết khi nhập số tiền, sửa được)'],
     ['date', 'Ngày làm giấy (tự lấy hôm nay)', 'date']
   ];
-  var LABEL = {}; FIELDS.forEach(function (f) { LABEL[f[0]] = f; });
+  var FIELDS_KM = [
+    ['name', 'Họ tên Ông/Bà (chủ đại lý)'], ['code', 'Mã số mua hàng', 'tel'], ['address', 'Địa chỉ'],
+    ['cccd', 'Số CMND/CCCD', 'tel'], ['cccdDate', 'Cấp ngày (ví dụ 12/06/2021)'], ['phone', 'Số điện thoại', 'tel'],
+    ['dName', 'Họ tên người được ủy quyền'], ['plate', 'Biển số xe'], ['dAddress', 'Địa chỉ người được ủy quyền'],
+    ['dCccd', 'Số CMND/CCCD người được ủy quyền', 'tel'], ['dCccdDate', 'Cấp ngày (người được ủy quyền)'],
+    ['month', 'Tổng số hàng khuyến mại trong tháng', 'month'], ['@rows'], ['sigName', 'Họ tên dưới chữ ký (để trống = lấy tên chủ đại lý)'],
+    ['date', 'Ngày làm giấy (tự lấy hôm nay)', 'date']
+  ];
+  function nRows() { return Math.max(2, Number(cur.vals.np) || 2); }
+  function getFields() {
+    if (!KM) return FIELDS;
+    var out = [];
+    FIELDS_KM.forEach(function (f) { if (f[0] === '@rows') { for (var i = 0; i < nRows(); i++) { out.push(['pc' + i, 'Mã sản phẩm (dòng ' + (i + 1) + ')']); out.push(['pq' + i, 'Số lượng (dòng ' + (i + 1) + ')']); } } else out.push(f); });
+    return out;
+  }
+  function fdef(k) { var l = getFields().filter(function (f) { return f[0] === k; })[0]; return l || [k, k]; }
   function val(k) { return (cur.vals[k] || '').toString().trim(); }
   function bl(k, dots, text) {
     var v = val(k), s = h('span', { class: 'uq-b' + (v ? ' on' : ''), 'data-k': k });
@@ -107,7 +124,8 @@
   }
   var DOTS = {"name1": "……………………", "code": "………………………..", "name2": "…………………….", "role": "………………..", "address": "……………………………", "cccd": "……………….", "cccdDate": "…………………….", "phone": "………………….", "dName": "……………………….", "plate": "………….", "dAddress": "…………………….", "dCccd": "……………..", "dCccdDate": "……………….", "month": "……………..", "amount": "……………", "words": "…………………………………..", "dateFrom": "……………………."};
 
-  function buildSheet() {
+  function buildSheet() { return KM ? buildSheetKM() : buildSheetCK(); }
+  function buildSheetCK() {
     var dt = (val('date') || todayStr()).split('-'), dv = val('date');
     var dateTxt = dv ? 'ngày ' + dt[2] + ' tháng ' + dt[1] + ' năm ' + dt[0] : 'ngày  .. tháng … năm …';
     var mon = val('month'), amt = val('amount');
@@ -147,8 +165,54 @@
     return sheet;
   }
 
+
+  var DK = { name: '…………..', code: '…………', name2: '……………..', address: '………………………………………..', cccd: '………………….', cccdDate: '……………….', phone: '………………….', dName: '…………………', plate: '………………..', dAddress: '………………………….', dCccd: '………………………', dCccdDate: '………………….', month: '……', pc0: '…………', pq0: '…………', pc1: '………….', pq1: '…………..', dateFrom: '…………….', sig: '…..……………….' };
+  function buildSheetKM() {
+    var dv = val('date'), dt = (dv || todayStr()).split('-');
+    var dateTxt = dv ? 'ngày ' + dt[2] + ' tháng ' + dt[1] + ' năm ' + dt[0] : 'ngày …..  tháng ….  năm …..';
+    var sheet = h('div', { class: 'uq-sheet uq-km' });
+    var left = h('td', { class: 'uq-hl', rowspan: '3' }, TPL.logo ? h('img', { src: TPL.logo, alt: '' }) : h('div', { class: 'uq-nologo' }), h('p', { class: 'uq-hc', text: TPL.company.toLocaleUpperCase('vi') }));
+    function row(a, b2, first) { var tr = h('tr'); if (first) tr.append(left); tr.append(h('td', { class: 'uq-hb', text: a }), h('td', { class: 'uq-hb', text: b2 })); return tr; }
+    sheet.append(h('table', { class: 'uq-head' }, row('Mã hiệu', TPL.code, true), row('Lần BH', TPL.ver), row('Ngày BH', TPL.verDate)));
+    sheet.append(h('p', { class: 'uq-gap' }));
+    sheet.append(h('p', { class: 'uq-title', text: 'GIẤY ỦY QUYỀN NHẬN KHUYẾN MẠI' }));
+    sheet.append(P('uq-i uq-a4', ['Căn cứ chức năng nhiệm vụ và quyền hạn của Ông/Bà: ', B(bl('name', DK.name))]));
+    sheet.append(P('uq-i uq-a4', ['Có mã số mua hàng tại Công ty ' + TPL.short + ' là: ', bl('code', DK.code)]));
+    sheet.append(P('uq-a8 uq-pre', ['Hôm nay, ', bl('date', 'ngày …..  tháng ….  năm …..', dateTxt), ' chúng tôi tiến hành thực hiện ủy quyền giải quyết công việc như sau:']));
+    sheet.append(h('p', { class: 'uq-h uq-h1' }, h('span', { class: 'uq-n uq-n1', text: 'I.' }), h('b', { text: 'BÊN ỦY QUYỀN' })));
+    sheet.append(P('uq-a3 uq-pre', [h('span', { class: 'uq-tabs' }, 'Họ tên: Ông/Bà: ', bl('name', DK.name2)), 'Chức vụ: Chủ đại lý ']));
+    sheet.append(P('uq-a3', ['Địa chỉ: ', bl('address', DK.address)]));
+    sheet.append(P('uq-a3 uq-pre', ['Số CMND: ', bl('cccd', DK.cccd), '    cấp ngày ', bl('cccdDate', DK.cccdDate), '   nơi cấp Cục Cảnh Sát']));
+    sheet.append(P('uq-a3', ['Số Điện thoại: ', bl('phone', DK.phone)]));
+    sheet.append(h('p', { class: 'uq-h uq-h2' }, h('span', { class: 'uq-n uq-n1', text: 'II.' }), h('b', { text: 'BÊN ĐƯỢC ỦY QUYỀN' })));
+    sheet.append(P('uq-a3 uq-pre uq-big', ['Người được ủy quyền : Ông/Bà ', bl('dName', DK.dName), '   Chức vụ:  lái xe      ', bl('plate', DK.plate)]));
+    sheet.append(P('uq-a3 uq-big', ['Địa chỉ: ', bl('dAddress', DK.dAddress)]));
+    sheet.append(P('uq-a3 uq-pre uq-big', ['Số CMND: ', bl('dCccd', DK.dCccd), ' cấp ngày ', bl('dCccdDate', DK.dCccdDate), '  nơi cấp Cục Cảnh Sát']));
+    sheet.append(h('p', { class: 'uq-h uq-h2' }, h('span', { class: 'uq-n uq-n1', text: 'III.' }), h('b', { text: 'NỘI DUNG ỦY QUYỀN' })));
+    sheet.append(head('1.', 'uq-hn uq-hn1', 'Ủy quyền giải quyết công việc'));
+    sheet.append(P('uq-l15 uq-a4', ['Bên được ủy quyền sẽ thay mặt cho bên ủy quyền thực hiện một số công việc trong phạm vi hợp đồng mua bán giữa Công ty TNHH Japfa Comfeed Việt Nam và Đại lý như sau:']));
+    sheet.append(P('uq-l15', ['- Nộp tiền và Ký giấy nộp tiền (nếu có).']));
+    sheet.append(P('uq-l15', ['- Nhận hàng hóa cũng như trách nhiệm kiểm tra hàng hóa (thức ăn chăn nuôi và nhận hàng khuyến mại là thức ăn chăn nuôi) tại kho của Công ty TNHH Japfa Comfeed Việt Nam.']));
+    sheet.append(P('uq-l15', ['- Tổng số hàng khuyến mại trong tháng ', bl('month', DK.month)]));
+    for (var i = 0; i < nRows(); i++) {
+      var d1 = i === 0 ? ['…………', '…………'] : i === 1 ? ['………….', '…………..'] : ['………….', '…………..'];
+      sheet.append(P('uq-l15 uq-pre uq-prod', ['+ Mã sản phẩm: ', bl('pc' + i, d1[0]), '  - Số lượng: ', bl('pq' + i, d1[1])]));
+    }
+    sheet.append(P('uq-l15', ['- Ký nhận vào bên mua hàng trên phiếu xuất kho, hóa đơn khuyến mại tương ứng với việc xác nhận trách nhiệm đã nhận đầy đủ hàng hóa cũng như hóa đơn tài chính liên 2 giao cho người mua. ']));
+    sheet.append(head('2.', 'uq-hn uq-hn2', 'Trách nhiệm của người được ủy quyền'));
+    sheet.append(P('uq-l115 uq-a3', ['- Thay mặt cho người ủy quyền giải quyết công việc trong phạm vi được ủy quyền ghi tại điểm 1 nêu trên. ']));
+    sheet.append(P('uq-l115 uq-a3', ['- Chịu trách nhiệm pháp lý về các công việc được ủy quyền trong suốt thời gian được ủy quyền hoặc khi có Ủy quyền khác thay thế.']));
+    sheet.append(head('3.', 'uq-hn uq-hn3', 'Thời hạn ủy quyền'));
+    sheet.append(P('uq-l115 uq-a3 uq-pre', ['- Giấy ủy quyền này có hiệu lưc trong vòng 01  ngày, kể từ ngày ', bl('date', DK.dateFrom, dv ? dmy(dv) : ''), ' Trường hợp Giấy ủy quyền này đang có hiệu lực nhưng Bên Được Ủy Quyền có sự thay đổi về : họ tên người lái xe, biển số xe,.. thì Bên Ủy Quyền sẽ bổ sung Giấy Ủy Quyền khác cho phù hợp.']));
+    sheet.append(h('p', { class: 'uq-signtitle', text: 'Bên ủy quyền' }));
+    sheet.append(sigNode());
+    var sn = val('sigName') || val('name'), nm = h('span', { class: 'uq-b' + (sn ? ' on' : ''), 'data-k': 'sigName' }); nm.textContent = sn || DK.sig;
+    sheet.append(h('p', { class: 'uq-signname', style: 'font-size:16px' }, nm));
+    return sheet;
+  }
+
   var SHEET_CSS = [
-    '.uq-sheet,.uq-sheet *{box-sizing:border-box}.uq-sheet{width:816px;height:1056px;overflow:hidden;background:#fff;padding:30px 66px 19px 78px;font-family:"Times New Roman",Times,serif;font-size:14.667px;line-height:1.24;color:#000;position:relative}',
+    '.uq-sheet,.uq-sheet *{box-sizing:border-box}.uq-sheet{width:816px;min-height:1056px;background:#fff;padding:30px 66px 19px 78px;font-family:"Times New Roman",Times,serif;font-size:14.667px;line-height:1.24;color:#000;position:relative}',
     '.uq-sheet,.uq-sheet *{color:#000!important;font-family:"Times New Roman",Times,serif!important;letter-spacing:0!important;text-decoration:none!important;background:none}.uq-sheet p{margin:0;padding:0}.uq-sheet .uq-pre{white-space:pre-wrap}',
     '.uq-head{border-collapse:collapse;table-layout:fixed;width:628px;margin-left:7px}.uq-head td{padding:0 7px;vertical-align:top;font-size:12.67px;line-height:1.332;height:27.5px}.uq-head td.uq-hb{border:1px solid #000;width:86px}.uq-head td.uq-hb+td.uq-hb{width:140px}',
     '.uq-hl{width:402px;border:0!important;padding:0 7px!important}.uq-hl img{display:block;width:79px;height:auto;margin-top:1px}.uq-nologo{height:30px}.uq-sheet .uq-hc{font-size:13.33px;line-height:1.332;margin-top:11px}',
@@ -160,6 +224,9 @@
     '.uq-sheet .uq-hn{line-height:1.724;margin-bottom:3.5px}.uq-sheet .uq-hn1{margin-top:8px}.uq-sheet .uq-hn2{margin-bottom:6px}.uq-sheet .uq-hn3{margin-bottom:6px}',
     '.uq-tab{display:inline-block;width:22px}',
     '.uq-sheet .uq-signtitle{font-weight:700;font-size:16px;line-height:1.3;margin:4px 0 0 428px}',
+    '.uq-km{font-size:13.333px;padding-bottom:36px}.uq-km .uq-title{font-size:21.33px}.uq-km .uq-h b{font-size:13.333px}.uq-km .uq-h .uq-n1{font-size:13.333px}.uq-km .uq-n{font-size:13.333px;font-weight:700;width:29px}',
+    '.uq-km .uq-big{font-size:14.667px}.uq-km .uq-prod{margin-left:48px}.uq-km .uq-tabs{display:inline-block;min-width:287px}',
+    '.uq-sheet.uq-km .uq-hn1{margin-bottom:0}.uq-sheet.uq-km .uq-hn2,.uq-sheet.uq-km .uq-hn3{margin-bottom:2px}.uq-km .uq-signtitle{margin-left:384px;margin-top:6px}.uq-km .uq-sigframe{margin:2px 0 0 405px;height:58px}.uq-km .uq-signname{margin:6px 0 0 373px}',
     '.uq-sigframe{position:relative;width:200px;height:62px;margin:0 0 0 453px}.uq-sigedit{margin:0;border:2px dashed #df2637;background:#fff}'
   ].join('');
   var UI_CSS = [
@@ -351,12 +418,13 @@
   /* ---------- xuất ảnh ---------- */
   function exportCanvas(cb) {
     var sheet = buildSheet(); // không có lớp .uq-edit nên sạch như bản gửi công ty
+    var probe = h('div', { style: 'position:fixed;left:-9999px;top:0' }, buildSheet()); document.body.append(probe); var H = Math.max(1056, probe.firstChild.offsetHeight); probe.remove();
     var wrap = h('div', { xmlns: 'http://www.w3.org/1999/xhtml' }, sheet);
     var xml = new XMLSerializer().serializeToString(wrap);
-    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="816" height="1056"><foreignObject x="0" y="0" width="816" height="1056"><style>' + SHEET_CSS.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</style>' + xml + '</foreignObject></svg>';
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="816" height="' + H + '"><foreignObject x="0" y="0" width="816" height="' + H + '"><style>' + SHEET_CSS.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</style>' + xml + '</foreignObject></svg>';
     var img = new Image();
     img.onload = function () {
-      var c = document.createElement('canvas'); c.width = 1632; c.height = 2112;
+      var c = document.createElement('canvas'); c.width = 1632; c.height = H * 2;
       var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
       cb(null, c);
     };
@@ -385,7 +453,7 @@
 
   /* ---------- điền chỗ trống ---------- */
   function fieldInput(k) {
-    var f = LABEL[k], kind = f[2] || 'text', v = cur.vals[k] || '';
+    var f = fdef(k), kind = f[2] || 'text', v = cur.vals[k] || '';
     var inp;
     if (kind === 'date') inp = h('input', { type: 'date', value: v || todayStr() });
     else if (kind === 'month') {
@@ -395,23 +463,23 @@
     return inp;
   }
   function readInput(k, inp) {
-    var kind = LABEL[k][2] || 'text', v = inp.value.trim();
+    var kind = fdef(k)[2] || 'text', v = inp.value.trim();
     if (kind === 'month') { var m = v.match(/^(\d{4})-(\d{2})$/); return m ? Number(m[2]) + '.' + m[1] : ''; }
     if (kind === 'money') return v.replace(/\D/g, '');
     return v;
   }
   function editField(k) {
-    var idx = FIELDS.findIndex(function (f) { return f[0] === k; }), inp = fieldInput(k);
+    var FL = getFields(), idx = FL.findIndex(function (f) { return f[0] === k; }), inp = fieldInput(k);
     if (k === 'amount') inp.oninput = function () { var d = inp.value.replace(/\D/g, ''); inp.value = d ? money(Number(d)) : ''; };
     function commit() {
       var v = readInput(k, inp); cur.vals[k] = v;
       if (k === 'amount') cur.vals.words = v ? words(v) : '';
       touchCur();
     }
-    var m = modal(LABEL[k][1], h('div', null, inp), [
+    var m = modal(fdef(k)[1], h('div', null, inp), [
       btn('Xóa trống', function () { cur.vals[k] = ''; if (k === 'amount') cur.vals.words = ''; touchCur(); m.close(); redraw(); }),
       btn('Xong', function () { commit(); m.close(); redraw(); }, 'pri'),
-      btn('Tiếp →', function () { commit(); m.close(); redraw(); editField(FIELDS[(idx + 1) % FIELDS.length][0]); })
+      btn('Tiếp →', function () { commit(); m.close(); redraw(); editField(FL[(idx + 1) % FL.length][0]); })
     ]);
     m.back.dataset.lock = '1';
     setTimeout(function () { inp.focus(); }, 80);
@@ -461,7 +529,7 @@
       h('div', { class: 'uq-bar' }, h('span', { class: 'uq-cur', text: cur.name ? '📄 ' + cur.name : '📄 Giấy chưa đặt tên' }),
         h('div', { class: 'uq-row' }, btn('＋ Giấy mới', function () { cur = newDoc(); cur.vals.date = todayStr(); sig = null; D.draft = cur; persist(); redraw(); }), btn(isSaved(cur) ? '✎ Đổi tên' : '💾 Lưu giấy', saveCur, isSaved(cur) ? '' : 'pri'))),
       h('p', { class: 'uq-note', text: 'Chạm vào chỗ có nền vàng trên tờ giấy để điền. Điền 1 lần là được lưu lại; ngày tự lấy hôm nay mỗi lần mở.' }),
-      h('div', { class: 'uq-row' }, btn('Điền từng mục', function () { editField(FIELDS[0][0]); }, 'pri'))));
+      h('div', { class: 'uq-row' }, btn('Điền từng mục', function () { editField(getFields()[0][0]); }, 'pri'), KM ? btn('＋ Thêm dòng sản phẩm', function () { cur.vals.np = nRows() + 1; touchCur(); redraw(); }) : null, (KM && nRows() > 2) ? btn('− Bớt 1 dòng', function () { var n = nRows() - 1; cur.vals['pc' + n] = ''; cur.vals['pq' + n] = ''; cur.vals.np = n; touchCur(); redraw(); }) : null)));
 
     var holder = h('div', { class: 'uq-holder uq-edit' }, h('div', { class: 'uq-scale' }));
     holder.addEventListener('click', function (e) {
@@ -489,18 +557,20 @@
       h('p', { class: 'uq-note', text: 'Giấy và chữ ký chỉ lưu trên máy này. Hãy bấm “Sao lưu” thỉnh thoảng để không mất khi đổi máy hoặc xóa dữ liệu trình duyệt.' })));
     el.append(wrap);
 
-    function fit() { var s = Math.min(1, (holder.clientWidth || 816) / 816), sc = holder.firstChild; sc.style.transform = 'scale(' + s + ')'; holder.style.height = (1056 * s) + 'px'; }
+    function fit() { var s = Math.min(1, (holder.clientWidth || 816) / 816), sc = holder.firstChild; sc.style.transform = 'scale(' + s + ')'; holder.style.height = (holder.firstChild.firstChild.offsetHeight * s) + 'px'; }
     holder.firstChild.append(buildSheet()); fit();
     if (ro) ro.disconnect();
     if (window.ResizeObserver) { ro = new ResizeObserver(fit); ro.observe(holder); }
   }
 
-  var cssDone = false;
   function css() {
-    if (cssDone) return; cssDone = true;
+    if (window.__uqCss) return; window.__uqCss = true;
     var st = h('style');
     st.textContent = SHEET_CSS + UI_CSS;
     document.head.append(st);
   }
-  window.FarmUyQuyen = { mount: mount, words: words, _exportCanvas: exportCanvas };
+  return { mount: mount, words: words, _exportCanvas: exportCanvas };
+  }
+  window.FarmUyQuyen = uqMake({ type: 'ck' });
+  window.FarmUyQuyenKM = uqMake({ type: 'km' });
 })();
