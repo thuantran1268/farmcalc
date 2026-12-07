@@ -66,3 +66,10 @@ Các tệp liên quan: `pdf-export.js` (tạo PDF), `pdf-fonts.js` (font tiếng
 - **Bảng xếp hạng Top 10 và lưu điểm theo tài khoản:** chạy `schema-game.sql` một lần trong Supabase → SQL Editor (sau `schema-bang-gia.sql`). Cả tài khoản đăng ký và email công ty vào nhanh đều được lưu điểm. Người chơi tự đặt biệt danh (không trùng nhau), bảng chỉ hiện biệt danh và điểm, không hiện email. Điểm do trình duyệt gửi lên nên vẫn có thể bị gian lận; máy chủ chỉ chặn số điểm vô lý.
 - Muốn sửa màn chơi: mở `game.js`, tìm các mảng `L1`, `L2`, `L3`. Mỗi ký tự là một ô, chú thích ký hiệu nằm ở đầu file.
 
+
+## Báo cáo ngày (mục Tiện ích)
+
+- Nằm ở **Công cụ → Tiện ích → 📋 Báo cáo ngày**. Mã trong `bao-cao-ngay.js` (không cần thư viện, giao diện tách riêng bằng Shadow DOM nên không ảnh hưởng CSS của trang). Khi tải lên GitHub nhớ tải cả `bao-cao-ngay.js` cùng `index.html`.
+- Gõ tên khách ở phần C (kết quả) hoặc D (kế hoạch) thì địa chỉ, SĐT, vật nuôi, quy mô, sản lượng tự điền từ danh sách khách. Phần D tự lấy khách của ngày mai từ **Kế hoạch tuần** (dán từ Excel). Có ô ghi chú cho ngày nghỉ phép, họp.
+- Bấm **Tạo báo cáo** rồi **Sao chép** để dán vào nhóm. Chỉnh sửa thông tin khách được lưu lại cho đúng khách đó.
+- **Dữ liệu chỉ lưu trên máy này** (localStorage, tách theo email đăng nhập), không gửi lên Supabase hay GitHub. Danh sách khách và số điện thoại cố ý **không** nằm trong mã vì kho này công khai. Dùng nút **Sao lưu danh sách khách** / **Nhập danh sách khách** (trong khung Kế hoạch tuần) để sao lưu hoặc chuyển sang máy khác.
