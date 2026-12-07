@@ -7,7 +7,7 @@
   'use strict';
   var KEY = 'farmcalc-uyquyen-v1';
   var SIGKEY = 'farmcalc-uyquyen-sig-v1';
-  var FW = 260, FH = 110; // khung chữ ký trên tờ giấy (px)
+  var FW = 200, FH = 65; // khung chữ ký trên tờ giấy (px)
 
   function h(tag, props) {
     var el = document.createElement(tag);
@@ -69,13 +69,13 @@
   var T = todayStr();
   var run = { date: T, month: prevMonthStr(T), amount: '', days: '30', custId: D.last || '' };
 
-  /* ---------- tờ giấy ---------- */
+  /* ---------- tờ giấy (dựng lại đúng bản Word gốc) ---------- */
   function sigNode() {
     var fr = h('div', { class: 'uq-sigframe' });
     if (sig) fr.append(sigImg(sig, 1));
     return fr;
   }
-  function baseSize(s) { var r = Math.min(200 / s.w, 90 / s.h); return { w: s.w * r, h: s.h * r }; }
+  function baseSize(s) { var r = Math.min(120 / s.w, 42 / s.h); return { w: s.w * r, h: s.h * r }; }
   function sigImg(s, k) {
     var b = baseSize(s);
     var im = h('img', { src: s.src, alt: 'Chữ ký', draggable: 'false' });
@@ -83,56 +83,56 @@
       'transform:translate(calc(-50% + ' + (s.x * k) + 'px),calc(-50% + ' + (s.y * k) + 'px)) rotate(' + s.rot + 'deg)';
     return im;
   }
-  function line(parts) { var p = h('p'); parts.forEach(function (x) { if (typeof x === 'string') p.append(x); else p.append(x); }); return p; }
-  function b(t) { return h('b', { text: t }); }
-  function blank(v, ph) { return v ? String(v) : (ph || '................'); }
+  function P(cls, parts) { var p = h('p', { class: cls || '' }); (parts || []).forEach(function (x) { p.append(x.nodeType ? x : document.createTextNode(x)); }); return p; }
+  function B(t) { return h('b', { text: t }); }
+  function V(v, ph) { return v ? String(v) : (ph || ''); }
+  function head(num, numCls, text) { return h('p', { class: 'uq-h ' + numCls }, h('span', { class: 'uq-n', text: num }), h('b', { text: text })); }
 
   function buildSheet() {
     var tpl = D.tpl, c = customer() || {};
     var dp = (run.date || T).split('-');
     var mp = (run.month || prevMonthStr(run.date || T)).split('-');
-    var comp = tpl.company || 'TÊN CÔNG TY';
-        var amt = Number(run.amount);
+    var compMix = tpl.company || 'Công ty ...';
+    var short = tpl.short ? 'Công ty ' + tpl.short : 'Công ty';
+    var amt = Number(run.amount);
     var amtTxt = amt > 0 ? money(amt) : '................';
     var amtWords = amt > 0 ? words(amt) : 'Toàn bộ tiền chiết khấu tháng ' + Number(mp[1]) + ' năm ' + mp[0];
     var days = Number(run.days) > 0 ? run.days : '30';
     var sheet = h('div', { class: 'uq-sheet' });
 
-    var logoCell = h('td', { class: 'uq-logo' }, tpl.logo ? h('img', { src: tpl.logo, alt: '' }) : null, h('div', { class: 'uq-comp', text: comp.toLocaleUpperCase('vi') }));
-    var head = h('table', { class: 'uq-head' }, h('tr', null, logoCell,
-      h('td', { class: 'uq-meta' },
-        h('div', null, h('span', { text: 'Mã hiệu' }), h('b', { text: tpl.code || '' })),
-        h('div', null, h('span', { text: 'Lần BH' }), h('b', { text: tpl.ver || '' })),
-        h('div', null, h('span', { text: 'Ngày BH' }), h('b', { text: tpl.verDate || '' })))));
-    sheet.append(head);
-    sheet.append(h('h1', { text: 'GIẤY ỦY QUYỀN NHẬN CHIẾT KHẤU' }));
-    sheet.append(line(['Căn cứ chức năng nhiệm vụ và quyền hạn của Ông/Bà: ', b(blank(c.name))]));
-    sheet.append(line(['Có mã số mua hàng tại ' + (tpl.short ? 'Công ty ' + tpl.short : 'Công ty') + ' là: ', b(blank(c.code))]));
-    sheet.append(line(['Hôm nay, ngày ' + dp[2] + ' tháng ' + dp[1] + ' năm ' + dp[0] + ' chúng tôi tiến hành thực hiện ủy quyền giải quyết công việc như sau:']));
-    sheet.append(h('h2', { text: 'BÊN ỦY QUYỀN' }));
-    sheet.append(line(['Họ tên: Ông/Bà: ', b(blank(c.name)), '   Chức vụ: ' + blank(c.role, 'Chủ đại lý')]));
-    sheet.append(line(['Địa chỉ: ' + blank(c.address)]));
-    sheet.append(line(['Số CMND/CCCD: ' + blank(c.cccd) + '   cấp ngày ' + blank(c.cccdDate, '...../...../.......') + '   nơi cấp ' + blank(c.cccdPlace)]));
-    sheet.append(line(['Số điện thoại: ' + (c.phone || '')]));
-    sheet.append(h('h2', { text: 'BÊN ĐƯỢC ỦY QUYỀN' }));
-    sheet.append(line(['Người được ủy quyền: Ông/Bà ', b(blank(c.dName)), '   Chức vụ: ' + blank(c.dRole, 'lái xe') + '   BKS ', b(blank(c.plate))]));
-    sheet.append(line(['Địa chỉ: ' + blank(c.dAddress)]));
-    sheet.append(line(['Số CMND/CCCD: ' + blank(c.dCccd) + '   cấp ngày ' + blank(c.dCccdDate, '...../...../.......') + '   nơi cấp ' + blank(c.dCccdPlace)]));
-    sheet.append(h('h2', { text: 'NỘI DUNG ỦY QUYỀN' }));
-    sheet.append(line(['Ủy quyền giải quyết công việc']));
-    sheet.append(line(['Bên được ủy quyền sẽ thay mặt cho bên ủy quyền thực hiện một số công việc trong phạm vi hợp đồng mua bán giữa ' + (tpl.company || 'Công ty') + ' và Đại lý như sau:']));
-    sheet.append(line(['- Nộp tiền và Ký giấy nộp tiền (nếu có).']));
-    sheet.append(line(['- Nhận hàng hóa cũng như trách nhiệm kiểm tra hàng hóa (thức ăn chăn nuôi và nhận chiết khấu bằng hàng hóa là thức ăn chăn nuôi) tại kho của ' + (tpl.company || 'Công ty') + '.']));
-    sheet.append(line(['- Nhận tiền chiết khấu tháng ' + Number(mp[1]) + '.' + mp[0] + '   Số tiền: ', b(amtTxt), ' Vnd']));
-    sheet.append(line(['(Bằng chữ: ' + amtWords + ')']));
-    sheet.append(line(['- Ký nhận vào bên mua hàng trên phiếu xuất kho, hóa đơn giá trị gia tăng tương ứng với việc xác nhận trách nhiệm đã nhận đầy đủ hàng hóa cũng như hóa đơn tài chính liên 2 giao cho người mua.']));
-    sheet.append(h('h2', { text: 'Trách nhiệm của người được ủy quyền' }));
-    sheet.append(line(['- Thay mặt cho người ủy quyền giải quyết công việc trong phạm vi được ủy quyền ghi tại điểm 1 nêu trên.']));
-    sheet.append(line(['- Chịu trách nhiệm pháp lý về các công việc được ủy quyền trong suốt thời gian được ủy quyền hoặc đến khi có Ủy quyền khác thay thế.']));
-    sheet.append(h('h2', { text: 'Thời hạn ủy quyền' }));
-    sheet.append(line(['- Giấy ủy quyền này có hiệu lực trong vòng ' + days + ' ngày, kể từ ngày ' + dmy(run.date || T) + '. Trường hợp Giấy ủy quyền này đang có hiệu lực nhưng Bên Được Ủy Quyền có sự thay đổi về: họ tên người lái xe, biển số xe,... thì Bên Ủy Quyền sẽ bổ sung Giấy Ủy Quyền khác cho phù hợp.']));
-    var sg = h('div', { class: 'uq-sign' }, h('div', { class: 'uq-signtitle', text: 'Bên ủy quyền' }), sigNode(), h('div', { class: 'uq-signname', text: c.name || '' }));
-    sheet.append(sg);
+    // đầu trang: bảng 3 cột, ô trái gộp (logo + tên công ty), 3 hàng bên phải
+    var left = h('td', { class: 'uq-hl', rowspan: '3' }, tpl.logo ? h('img', { src: tpl.logo, alt: '' }) : h('div', { class: 'uq-nologo' }),
+      h('p', { class: 'uq-hc', text: compMix.toLocaleUpperCase('vi') }));
+    function row(a, b2, first) { var tr = h('tr', null); if (first) tr.append(left); tr.append(h('td', { class: 'uq-hb', text: a }), h('td', { class: 'uq-hb', text: b2 })); return tr; }
+    sheet.append(h('table', { class: 'uq-head' }, row('Mã hiệu', tpl.code || '', true), row('Lần BH', tpl.ver || ''), row('Ngày BH', tpl.verDate || '')));
+    sheet.append(h('p', { class: 'uq-gap' }));
+    sheet.append(h('p', { class: 'uq-title', text: 'GIẤY ỦY QUYỀN NHẬN CHIẾT KHẤU' }));
+    sheet.append(P('uq-i uq-a4', ['Căn cứ chức năng nhiệm vụ và quyền hạn của Ông/Bà: ', B(V(c.name))]));
+    sheet.append(P('uq-i uq-a4', ['Có mã số mua hàng tại ' + short + ' là: ' + V(c.code)]));
+    sheet.append(P('uq-a8', ['Hôm nay, ngày ' + dp[2] + ' tháng ' + dp[1] + ' năm ' + dp[0] + ' chúng tôi tiến hành thực hiện ủy quyền giải quyết công việc như sau:']));
+    sheet.append(h('p', { class: 'uq-h uq-h1' }, h('span', { class: 'uq-n uq-n1', text: 'I.' }), h('b', { text: 'BÊN ỦY QUYỀN' })));
+    sheet.append(P('uq-a3 uq-pre', ['Họ tên: Ông/Bà: ' + V(c.name) + ' . Chức vụ: ' + V(c.role, 'Chủ đại lý')]));
+    sheet.append(P('uq-a3', ['Địa chỉ: ' + V(c.address)]));
+    sheet.append(P('uq-a3 uq-pre', ['Số CMND: ' + V(c.cccd) + '  cấp ngày ' + V(c.cccdDate) + '   nơi cấp ' + V(c.cccdPlace)]));
+    sheet.append(P('uq-a3', ['Số Điện thoại: ' + V(c.phone)]));
+    sheet.append(P('uq-a3', [B('BÊN ĐƯỢC ỦY QUYỀN')]));
+    sheet.append(P('uq-a3 uq-pre', ['Người được ủy quyền : Ông/Bà ' + V(c.dName) + '   Chức vụ:  ' + V(c.dRole, 'lái xe') + '      BKS ' + V(c.plate)]));
+    sheet.append(P('uq-a3', ['Địa chỉ: ' + V(c.dAddress)]));
+    sheet.append(P('uq-a3 uq-pre', ['Số CMND: ' + V(c.dCccd) + ' cấp ngày ' + V(c.dCccdDate) + '   nơi cấp ' + V(c.dCccdPlace)]));
+    sheet.append(P('uq-a3', [B('NỘI DUNG ỦY QUYỀN')]));
+    sheet.append(head('1.', 'uq-hn uq-hn1', 'Ủy quyền giải quyết công việc'));
+    sheet.append(P('uq-l15 uq-a4', ['Bên được ủy quyền sẽ thay mặt cho bên ủy quyền thực hiện một số công việc trong phạm vi hợp đồng mua bán giữa ' + compMix.replace(/^CÔNG TY/, 'Công ty') + ' và Đại lý như sau:']));
+    sheet.append(P('uq-l15', ['- Nộp tiền và Ký giấy nộp tiền (nếu có).']));
+    sheet.append(P('uq-l15', ['- Nhận hàng hóa cũng như trách nhiệm kiểm tra hàng hóa (thức ăn chăn nuôi và nhận chiết khấu bằng hàng hóa là thức ăn chăn nuôi ) tại kho của ' + compMix + '.']));
+    sheet.append(P('uq-l15 uq-pre', ['- Nhận tiền chiết khấu tháng ' + Number(mp[1]) + '.' + mp[0] + '   Số tiền: ' + amtTxt + ' Vnd ']));
+    sheet.append(P('uq-l15', ['(Bằng chữ: ' + amtWords + ' )']));
+    sheet.append(P('uq-l15', ['- Ký nhận vào bên mua hàng trên phiếu xuất kho, hóa đơn giá trị gia tăng tương ứng với việc xác nhận trách nhiệm đã nhận đầy đủ hàng hóa cũng như hóa đơn tài chính liên 2 giao cho người mua.']));
+    sheet.append(head('2.', 'uq-hn uq-hn2', 'Trách nhiệm của người được ủy quyền'));
+    sheet.append(P('uq-l115 uq-a3', ['- Thay mặt cho người ủy quyền giải quyết công việc trong phạm vi được ủy quyền ghi tại điểm 1 nêu trên.']));
+    sheet.append(P('uq-l115 uq-a3', ['- Chịu trách nhiệm pháp lý về các công việc được ủy quyền trong suốt thời gian được ủy quyền hoặc đến khi có Ủy quyền khác thay thế.']));
+    sheet.append(head('3.', 'uq-hn uq-hn3', 'Thời hạn ủy quyền'));
+    sheet.append(P('uq-l115 uq-a3 uq-pre', ['- Giấy ủy quyền này có hiệu lưc trong vòng ' + days + '  ngày, kể từ ngày ' + dmy(run.date || T) + ' Trường hợp Giấy ủy quyền này đang có hiệu lực nhưng Bên Được Ủy Quyền có sự thay đổi về : họ tên người lái xe, biển số xe,.. thì Bên Ủy Quyền sẽ bổ sung Giấy Ủy Quyền khác cho phù hợp.']));
+    sheet.append(h('div', { class: 'uq-sign' }, h('div', { class: 'uq-signtitle', text: 'Bên ủy quyền' }), sigNode(), h('div', { class: 'uq-signname', text: V(c.name) })));
     return sheet;
   }
 
@@ -352,6 +352,77 @@
     m.back.dataset.lock = '1';
   }
 
+
+  /* ---------- nhập từ file Word mẫu (đọc ngay trên máy, không gửi đi đâu) ---------- */
+  function unzipEntry(buf, wanted) {
+    var dv = new DataView(buf), u8 = new Uint8Array(buf), i = u8.length - 22;
+    while (i >= 0 && dv.getUint32(i, true) !== 0x06054b50) i--;
+    if (i < 0) throw new Error('zip');
+    var n = dv.getUint16(i + 10, true), p = dv.getUint32(i + 16, true);
+    for (var k = 0; k < n; k++) {
+      var cm = dv.getUint16(p + 10, true), cs = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), el = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true);
+      var name = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nl));
+      if (name === wanted) {
+        var ln = dv.getUint16(lo + 26, true), le = dv.getUint16(lo + 28, true), data = u8.subarray(lo + 30 + ln + le, lo + 30 + ln + le + cs);
+        if (cm === 0) return Promise.resolve(data);
+        var ds = new DecompressionStream('deflate-raw'), w = ds.writable.getWriter(); w.write(data); w.close();
+        return new Response(ds.readable).arrayBuffer().then(function (b2) { return new Uint8Array(b2); });
+      }
+      p += 46 + nl + el + cl;
+    }
+    return Promise.resolve(null);
+  }
+  function parseDocx(file, done) {
+    file.arrayBuffer().then(function (buf) { return unzipEntry(buf, 'word/document.xml'); }).then(function (u8) {
+      if (!u8) throw new Error('nodoc');
+      var xml = new TextDecoder().decode(u8), doc = new DOMParser().parseFromString(xml, 'application/xml');
+      var paras = [].slice.call(doc.getElementsByTagName('w:p')).map(function (p) { return [].slice.call(p.getElementsByTagName('w:t')).map(function (t) { return t.textContent; }).join(''); }).filter(function (t) { return t.trim(); });
+      var find = function (re) { for (var i = 0; i < paras.length; i++) { var m = paras[i].match(re); if (m) return m; } return null; };
+      var after = function (label) { var i = paras.findIndex(function (t) { return t.trim() === label; }); return i >= 0 ? (paras[i + 1] || '').trim() : ''; };
+      var tpl = {}, m;
+      if (paras[0] && /CÔNG TY/i.test(paras[0])) tpl.companyUpper = paras[0].trim();
+      if ((m = find(/giữa (.+?) và (Đại lý|đại lý)/))) tpl.company = m[1].trim();
+      if ((m = find(/tại Công ty (.+?) là/))) tpl.short = m[1].trim();
+      tpl.code = after('Mã hiệu'); tpl.ver = after('Lần BH'); tpl.verDate = after('Ngày BH');
+      var c = { id: uid() };
+      if ((m = find(/của Ông\/Bà:\s*(.+)$/))) c.name = m[1].trim();
+      if ((m = find(/mã số mua hàng.*?là:\s*(\d+)/))) c.code = m[1];
+      var iA = paras.findIndex(function (t) { return /^BÊN ỦY QUYỀN/.test(t.trim()); }), iB = paras.findIndex(function (t) { return /^BÊN ĐƯỢC ỦY QUYỀN/.test(t.trim()); }), iC = paras.findIndex(function (t) { return /^NỘI DUNG ỦY QUYỀN/.test(t.trim()); });
+      function block(a, z, pre) {
+        var out = {}, L = paras.slice(a + 1, z);
+        L.forEach(function (t) {
+          var x;
+          if ((x = t.match(/Chức vụ:\s*(.+?)(\s{2,}BKS\s*(.+))?\s*$/))) { out[pre + 'Role'] = x[1].trim(); if (x[3]) out.plate = x[3].trim(); }
+          if ((x = t.match(/^Địa chỉ:\s*(.*)$/))) out[pre + 'Address'] = x[1].trim();
+          if ((x = t.match(/CMND:\s*(\d+)/))) out[pre + 'Cccd'] = x[1];
+          if ((x = t.match(/cấp ngày\s*([\d\/.\-]+)/))) out[pre + 'CccdDate'] = x[1];
+          if ((x = t.match(/nơi cấp\s*(.+?)\s*$/))) out[pre + 'CccdPlace'] = x[1];
+          if ((x = t.match(/Số Điện thoại:\s*(.+)$/))) out.phone = x[1].trim();
+          if ((x = t.match(/Ông\/Bà\s+(.+?)\s{2,}Chức vụ/))) out.dName = x[1].trim();
+        });
+        return out;
+      }
+      if (iA >= 0 && iB > iA) { var a = block(iA, iB, ''); c.role = a.Role; c.address = a.Address; c.cccd = a.Cccd; c.cccdDate = a.CccdDate; c.cccdPlace = a.CccdPlace; c.phone = a.phone; }
+      if (iB >= 0 && iC > iB) { var d = block(iB, iC, 'd'); c.dName = d.dName; c.dRole = d.dRole; c.plate = d.plate; c.dAddress = d.dAddress; c.dCccd = d.dCccd; c.dCccdDate = d.dCccdDate; c.dCccdPlace = d.dCccdPlace; }
+      done(null, tpl, c);
+    }).catch(function () { done(new Error('Không đọc được file Word (cần file .docx)')); });
+  }
+  function importDocx() {
+    var inp = h('input', { type: 'file', accept: '.docx', style: 'display:none' }); document.body.append(inp);
+    inp.onchange = function () {
+      var f = inp.files[0]; inp.remove(); if (!f) return;
+      parseDocx(f, function (err, tpl, c) {
+        if (err) { toast(err.message); return; }
+        if (tpl.company) D.tpl.company = tpl.company; else if (tpl.companyUpper) D.tpl.company = tpl.companyUpper;
+        ['short', 'code', 'ver', 'verDate'].forEach(function (k) { if (tpl[k]) D.tpl[k] = tpl[k]; });
+        var added = '';
+        if (c.name && confirm('Thêm luôn khách “' + c.name + '” trong file này vào danh sách?')) { D.customers.push(c); D.customers.sort(function (a, z) { return a.name.localeCompare(z.name, 'vi'); }); run.custId = c.id; D.last = c.id; added = ' và khách ' + c.name; }
+        save(); redraw(); toast('Đã nhập mẫu giấy' + added + '. Còn thiếu logo: bấm “Mẫu giấy” để chọn ảnh logo.');
+      });
+    };
+    inp.click();
+  }
+
   /* ---------- sao lưu ---------- */
   function exportJson() {
     var blob = new Blob([JSON.stringify({ tpl: Object.assign({}, D.tpl, { logo: '' }), customers: D.customers }, null, 1)], { type: 'application/json' });
@@ -437,7 +508,7 @@
     // thao tác
     wrap.append(h('div', { class: 'uq-row uq-main' },
       btn('🖨 In / lưu PDF', printSheet, 'pri'), btn('Mẫu giấy', tplForm),
-      btn('Sao lưu khách', exportJson), btn('Nhập khách', importJson)));
+      btn('Sao lưu khách', exportJson), btn('Nhập khách', importJson), btn('Nhập từ file Word', importDocx)));
     if (!D.tpl.company) wrap.append(h('p', { class: 'uq-warn', text: 'Bạn chưa nhập tên công ty / mã hiệu biểu mẫu. Bấm “Mẫu giấy” để nhập 1 lần.' }));
 
     var holder = h('div', { class: 'uq-holder' }, h('div', { class: 'uq-scale' }));
@@ -465,19 +536,23 @@
       '.uq-row{display:flex;flex-wrap:wrap;gap:8px}.uq-btn{font:inherit;font-weight:650;padding:10px 13px;border-radius:10px;border:1px solid #c5ccd3;background:#fff;color:#222;cursor:pointer}.uq-btn.pri{background:#df2637;border-color:#df2637;color:#fff}',
       '.uq-note{color:#5a6670;font-size:.85rem;margin:0;line-height:1.45}.uq-warn{background:#fff3e9;color:#9a3e19;border-radius:10px;padding:10px 12px;margin:0;font-size:.88rem}',
       '.uq-holder{width:100%;overflow:hidden;background:#e9ecef;border-radius:10px;position:relative}.uq-scale{width:794px;transform-origin:0 0}',
-      '.uq-sheet{width:794px;min-height:1123px;background:#fff;padding:36px 62px 40px;box-sizing:border-box;font-family:"Times New Roman",Times,serif;font-size:15px;line-height:1.34;color:#000;position:relative}',
-      '.uq-sheet,.uq-sheet *{color:#000!important;font-family:"Times New Roman",Times,serif!important;letter-spacing:0!important;text-decoration:none!important}.uq-sheet h1,.uq-sheet h2{background:none!important;border:0!important;padding:0!important;font-weight:700!important}.uq-sheet p{margin:0 0 5px}.uq-sheet h1{text-align:center;font-size:23px;margin:16px 0 14px}.uq-sheet h2{font-size:15.5px;margin:10px 0 5px;text-transform:uppercase}',
-      '.uq-head{width:100%;border-collapse:collapse}.uq-head td{border:1px solid #000;padding:6px 10px;vertical-align:middle}.uq-logo{width:58%;text-align:center}.uq-logo img{max-height:46px;max-width:140px;display:block;margin:0 auto 4px}.uq-comp{font-weight:700;font-size:14px}',
-      '.uq-meta div{display:flex;gap:10px;font-size:14px}.uq-meta span{min-width:62px}',
-      '.uq-sign{margin:8px 0 0 auto;width:280px;text-align:center}.uq-signtitle{font-weight:700;font-size:16px}.uq-signname{font-weight:700;margin-top:2px;min-height:22px}',
-      '.uq-sigframe{position:relative;width:260px;height:110px;margin:2px auto 0}.uq-sigedit{margin:0;border:2px dashed #df2637;background:#fff}',
+      '.uq-sheet,.uq-sheet *{box-sizing:border-box}.uq-sheet{width:794px;min-height:1123px;background:#fff;padding:48px 60px 36px 54px;font-family:"Times New Roman",Times,serif;font-size:14.667px;line-height:1.332;color:#000;position:relative}',
+      '.uq-sheet,.uq-sheet *{color:#000!important;font-family:"Times New Roman",Times,serif!important;letter-spacing:0!important;text-decoration:none!important;background:none}.uq-sheet p{margin:0;padding:0}.uq-pre{white-space:pre-wrap}',
+      '.uq-head{border-collapse:collapse;table-layout:fixed;width:628px;margin-left:7px}.uq-head td{padding:0 7px;vertical-align:top;font-size:12.67px;line-height:1.332;height:27.5px}.uq-head td.uq-hb{border:1px solid #000;width:86px}.uq-head td.uq-hb+td.uq-hb{width:140px}',
+      '.uq-hl{width:402px;border:0!important;padding:0 7px!important}.uq-hl img{display:block;width:79px;height:auto;margin-top:0}.uq-nologo{height:38px}.uq-hc{font-size:13.33px;line-height:1.332;margin-top:31px!important}',
+      '.uq-gap{height:7px;font-size:5px;margin-bottom:8.5px!important}.uq-title{text-align:center;font-weight:700;font-size:20px;line-height:1.332;margin-bottom:8.2px!important}',
+      '.uq-i{font-style:italic}.uq-a3{margin-bottom:4px!important}.uq-a4{margin-bottom:5.3px!important}.uq-a8{margin-bottom:10.7px!important}',
+      '.uq-i,.uq-a3,.uq-a4,.uq-a8{line-height:1.28}.uq-a3{line-height:1.234}.uq-l15{line-height:1.725}.uq-l115{line-height:1.3225}',
+      '.uq-h{display:flex;align-items:baseline}.uq-h b{font-size:14.667px}.uq-h1{margin-bottom:8px!important;line-height:1.15}.uq-hn{line-height:1.725;margin-bottom:3.5px!important}.uq-hn1{margin-top:6.5px!important}.uq-hn2{margin-bottom:6.3px!important}.uq-hn3{margin-top:-3.5px!important;margin-bottom:7px!important}.uq-n{display:inline-block;width:48px;font-size:16px;font-weight:400}.uq-h .uq-n1{width:28px;font-size:14.667px;font-weight:700}',
+      '.uq-sign{margin:2px 0 0 401px;width:230px;text-align:center}.uq-signtitle{font-weight:700;font-size:16px;line-height:1.332;margin-left:30px}.uq-signname{font-weight:700;font-size:18.67px;margin-top:6px;min-height:26px}',
+      '.uq-sigframe{position:relative;width:200px;height:65px;margin:2px 0 0 -4px}.uq-sigedit{margin:0;border:2px dashed #df2637;background:#fff}',
       '.uq-stage{display:grid;place-items:center;padding:30px 0;background:repeating-conic-gradient(#f2f3f5 0 25%,#fff 0 50%) 0 0/20px 20px;border-radius:10px;touch-action:none;user-select:none;overflow:hidden;margin:8px 0}',
       '.uq-modal{position:fixed;inset:0;background:#000a;z-index:9999;display:grid;place-items:center;padding:10px;overflow:auto}.uq-box{background:#fff;border-radius:16px;padding:16px;width:min(100%,520px);max-height:96vh;overflow:auto;display:grid;gap:10px}.uq-box h3{margin:0}',
       '.uq-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.uq-draw{width:100%;aspect-ratio:900/360;background:#fff;border:2px dashed #aab;border-radius:10px;touch-action:none}',
       '.uq-checker{background:repeating-conic-gradient(#e9ebee 0 25%,#fff 0 50%) 0 0/16px 16px;border-radius:10px;padding:10px;text-align:center;min-height:90px}.uq-checker img{max-width:100%;max-height:200px}',
       '.uq-toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:10000;font-size:.9rem}.uq-toast.on{opacity:.95}',
       '#uq-print{display:none}',
-      '@media print{@page{size:A4;margin:0}body>*:not(#uq-print){display:none!important}#uq-print{display:block!important}#uq-print .uq-sheet{width:210mm;min-height:296mm;margin:0;padding:10mm 16mm}}',
+      '@media print{@page{size:A4;margin:0}body>*:not(#uq-print){display:none!important}#uq-print{display:block!important}#uq-print .uq-sheet{width:210mm;min-height:296mm;margin:0;padding:12.7mm 16mm 9.5mm 14.2mm}}',
       '@media(max-width:480px){.uq-grid{grid-template-columns:1fr}}'
     ].join('');
     document.head.append(st);
