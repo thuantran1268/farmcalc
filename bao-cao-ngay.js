@@ -1,5 +1,5 @@
 /* Báo cáo ngày: gõ tên khách là tự điền thông tin; kế hoạch ngày mai lấy từ kế hoạch tuần dán từ Excel.
-   Mọi dữ liệu chỉ lưu trên máy này (localStorage), tách theo email đăng nhập. Không gửi đi đâu.
+   Dữ liệu lưu trên máy (localStorage) theo email; khi đã đăng nhập tài khoản được duyệt thì tự đồng bộ lên Supabase (bảng farmcalc_baocao, riêng từng tài khoản).
    Giao diện nằm trong Shadow DOM nên không ảnh hưởng và không bị ảnh hưởng bởi CSS của trang. */
 (function () {
   'use strict';
@@ -12,12 +12,64 @@
     var email = ''; try { email = String((window.farmUserEmail && window.farmUserEmail()) || '').toLowerCase(); } catch (e) {}
     var PFX = 'farmcalc-bcn-v1:' + email + ':';
     var timer = null;
+    /* ---- Đồng bộ theo tài khoản (bảng farmcalc_baocao trên Supabase) ---- */
+    var KEYS = ['bc_custom', 'bc_draft', 'bc_plans', 'bc_lastplan', 'bc_week'];
+    var G = window.farmPriceGate, canSync = !!(G && G.configured && G.state() === 'ready' && email);
+    var st = document.createElement('div');
+    st.style.cssText = 'font-size:12px;color:#667085;margin:0 0 6px;text-align:right';
+    sr.querySelector('.wrap').insertBefore(st, sr.querySelector('.wrap').firstChild);
+    function say(s) { st.textContent = s; }
+    function lsGet(k) { try { return localStorage.getItem(PFX + k); } catch (e) { return null; } }
+    function lsSet(k, v) { try { localStorage.setItem(PFX + k, v); } catch (e) {} }
+    function collect() { var d = {}; KEYS.forEach(function (k) { var r = lsGet(k); if (r !== null) { try { d[k] = JSON.parse(r); } catch (e) {} } }); return d; }
+    var pushT = null, pushing = false;
+    function sched() {
+      if (!canSync) return;
+      lsSet('sync_dirty', '1'); say('Đang chờ đồng bộ…');
+      clearTimeout(pushT); pushT = setTimeout(pushNow, 2500);
+    }
+    function pushNow() {
+      if (!canSync || pushing) { if (pushing) { clearTimeout(pushT); pushT = setTimeout(pushNow, 1500); } return Promise.resolve(); }
+      pushing = true; clearTimeout(pushT);
+      return G.gameRpc('farmcalc_baocao_set', { p_doc: collect() }).then(function (t) {
+        lsSet('sync_at', String(Date.parse(t) || Date.now())); lsSet('sync_dirty', '');
+        say('✓ Đã đồng bộ lên tài khoản');
+      }).catch(function () { say('⚠ Chưa đồng bộ được (mất mạng?) — dữ liệu vẫn lưu trên máy'); })
+        .then(function () { pushing = false; });
+    }
+    function mergeList(a, b, kf) { var seen = {}, out = []; (a || []).concat(b || []).forEach(function (x) { var k = kf(x); if (!seen[k]) { seen[k] = 1; out.push(x); } }); return out; }
+    function pull(cb) {
+      if (!canSync) return cb();
+      var done = false; function fin() { if (!done) { done = true; cb(); } }
+      setTimeout(fin, 6000); say('Đang tải dữ liệu từ tài khoản…');
+      G.gameRpc('farmcalc_baocao_get').then(function (r) {
+        var doc = (r && r.doc) || {}, su = r && r.updated_at ? Date.parse(r.updated_at) : 0;
+        var lu = +lsGet('sync_at') || 0, dirty = !!lsGet('sync_dirty'), has = Object.keys(doc).length > 0;
+        if (!has) { say(''); pushNow(); }
+        else if (su > lu && !dirty) {
+          KEYS.forEach(function (k) { if (doc[k] !== undefined) lsSet(k, JSON.stringify(doc[k])); });
+          lsSet('sync_at', String(su)); say('✓ Đã tải dữ liệu từ tài khoản');
+        } else if (su > lu && dirty) {
+          /* máy này có thay đổi chưa đẩy lên và máy khác cũng đã đổi: gộp danh sách khách + kế hoạch, giữ bản nháp của máy này */
+          var lc = JSON.parse(lsGet('bc_custom') || '[]'), lp = JSON.parse(lsGet('bc_plans') || '{}');
+          lsSet('bc_custom', JSON.stringify(mergeList(lc, doc.bc_custom, function (c) { return (c.ten || '') + '|' + (c.diachi || ''); })));
+          var mp = {}; Object.keys(doc.bc_plans || {}).forEach(function (k) { mp[k] = doc.bc_plans[k]; }); Object.keys(lp).forEach(function (k) { mp[k] = lp[k]; });
+          lsSet('bc_plans', JSON.stringify(mp));
+          if (!lsGet('bc_week') && doc.bc_week) lsSet('bc_week', JSON.stringify(doc.bc_week));
+          lsSet('sync_at', String(su)); pushNow();
+        } else if (dirty || lu > su) { pushNow(); }
+        else say('✓ Đã đồng bộ');
+        fin();
+      }).catch(function () { say('⚠ Chưa tải được dữ liệu từ tài khoản — dùng dữ liệu trên máy'); fin(); });
+    }
+    document.addEventListener('visibilitychange', function () { if (document.hidden && canSync && lsGet('sync_dirty')) pushNow(); });
+    function start() {
 
 var $=function(s){return sr.querySelector(s)};
 var seed=[];
 var PROV=' . Thái Nguyên';
 function norm(s){return (s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'d').toLowerCase().replace(/\s+/g,' ').trim()}
-function ls(k,v){k=PFX+k;try{if(v===undefined){var r=localStorage.getItem(k);return r?JSON.parse(r):null}localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
+function ls(k,v){k=PFX+k;try{if(v===undefined){var r=localStorage.getItem(k);return r?JSON.parse(r):null}localStorage.setItem(k,JSON.stringify(v));sched()}catch(e){return null}}
 var custom=ls('bc_custom')||[];
 var db=[];
 function key(c){return norm(c.ten)+'|'+norm(c.diachi)}
@@ -257,6 +309,8 @@ fillD(false);
 window.addEventListener('beforeunload',saveDraft);window.addEventListener('pagehide',saveDraft);
 sr.addEventListener('input',function(){clearTimeout(timer);timer=setTimeout(saveDraft,600)});
 
+    }
+    pull(start);
   }
   window.FarmBaoCaoNgay = { mount: mount };
 })();
