@@ -233,14 +233,14 @@
   function draw(box) {
     box.replaceChildren();
     if (state === 'nocfg') {
-      box.append(el('h3', 'Bảng giá đang khóa'),
-        el('p', 'Chế độ chạy thử: web chưa nối với Supabase nên chưa có bảng giá.', 'pg-note'));
+      box.append(el('h3', box._what ? 'Tiện ích đang khóa' : 'Bảng giá đang khóa'),
+        el('p', 'Chế độ chạy thử: web chưa nối với Supabase nên chưa có ' + (box._what || 'bảng giá') + '.', 'pg-note'));
       return;
     }
     if (state === 'loading') { box.append(el('p', 'Đang kiểm tra tài khoản…', 'pg-note')); return; }
     if (state === 'pending') {
-      box.append(el('h3', 'Bảng giá Jfeed đang chờ admin duyệt'),
-        el('p', 'Đã gửi đăng ký của ' + (myName || who || 'bạn') + (myPhone ? ' (' + myPhone + ')' : '') + ' tới admin. Khi được duyệt, bấm "Kiểm tra lại" hoặc mở lại trang là xem được bảng giá Jfeed.', 'pg-note'));
+      box.append(el('h3', box._what ? 'Tài khoản đang chờ admin duyệt' : 'Bảng giá Jfeed đang chờ admin duyệt'),
+        el('p', 'Đã gửi đăng ký của ' + (myName || who || 'bạn') + (myPhone ? ' (' + myPhone + ')' : '') + ' tới admin. Khi được duyệt, bấm "Kiểm tra lại" hoặc mở lại trang là xem được ' + (box._what || 'bảng giá Jfeed') + '.', 'pg-note'));
       if (message) box.append(el('p', message, 'pg-msg'));
       var b = el('button', busy ? 'Đang kiểm tra…' : 'Kiểm tra lại', 'pg-btn');
       b.type = 'button'; b.disabled = busy; b.onclick = function () { recheck(true); };
@@ -259,7 +259,7 @@
 
     // locked: form đăng ký / đăng nhập
     box.append(el('h3', mode === 'signup' ? 'Đăng ký tài khoản' : 'Đăng nhập'),
-      el('p', mode === 'signup' ? 'Điền tên, số điện thoại và Gmail. Đăng ký xong vào web được ngay; riêng bảng giá Jfeed cần admin duyệt. Mỗi tài khoản dùng trên 1 thiết bị.' : 'Đăng nhập bằng Gmail và mật khẩu đã đăng ký. Lần sau máy này tự đăng nhập.', 'pg-note'));
+      el('p', mode === 'signup' ? 'Điền tên, số điện thoại và Gmail. Đăng ký xong vào web được ngay; riêng ' + (box._what || 'bảng giá Jfeed') + ' cần admin duyệt. Mỗi tài khoản dùng trên 1 thiết bị.' : 'Đăng nhập bằng Gmail và mật khẩu đã đăng ký. Lần sau máy này tự đăng nhập.', 'pg-note'));
     var tabs = el('div', undefined, 'pg-tabs');
     [['login', 'Đăng nhập'], ['signup', 'Đăng ký mới']].forEach(function (t) {
       var x = el('button', t[1]); x.type = 'button';
@@ -293,7 +293,7 @@
       row.append(el('span', ' · ' + (who || (session && session.email) || '') + (myPhone ? ' · ' + myPhone : ''), 'pg-note'));
     } else if (state === 'pending') row.append(el('span', ' · đang chờ admin duyệt', 'pg-note'));
     else if (state === 'nocfg') row.append(el('span', ' · chạy thử, chưa có dữ liệu', 'pg-note'));
-    else row.append(el('span', ' · đang khóa. Mở tab Bảng giá để xin quyền xem.', 'pg-note'));
+    else row.append(el('span', ' · đang khóa. Mở tab Bảng giá hoặc Tiện ích để xin quyền.', 'pg-note'));
   }
 
   function redraw() {
@@ -424,8 +424,9 @@
 
 
   window.farmPriceGate = {
-    panel: function () {
+    panel: function (what) {
       var box = el('div', undefined, 'pg-panel');
+      if (what) box._what = what;
       panels.push(box); draw(box);
       return box;
     },
