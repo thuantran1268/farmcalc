@@ -1,0 +1,132 @@
+/* ===== Giao diện Tết 2027 — chỉ đổi hình thức (màu, bo góc, hiệu ứng). Không đổi chức năng/dữ liệu/bảo mật. ===== */
+html body{
+  --fc-primary:#B3202F;--fc-dark:#8E1522;--fc-soft:#FBEDEA;--fc-line:#F1C9C4;--fc-glow:#F7F2EA;
+  --fc-ink:#2B1B17;--fc-mute:#6E5F57;--fc-bd:rgba(43,27,23,.09);--fc-bg:#F7F2EA;
+  --t27-grad:linear-gradient(135deg,#B3202F 0%,#D9462F 100%);--t27-gold:#C99A3B;
+  --t27-shadow:0 1px 2px rgba(60,30,20,.05),0 8px 24px rgba(60,30,20,.06);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Inter","Segoe UI",Roboto,system-ui,sans-serif;
+  background:#F7F2EA;color:var(--fc-ink);padding-bottom:120px;-webkit-font-smoothing:antialiased;
+}
+html body::before{content:"";position:fixed;top:-120px;right:-90px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(201,154,59,.28),rgba(201,154,59,0) 70%);pointer-events:none;z-index:0}
+html:root,html{background:#F7F2EA}
+
+/* Thanh trên: kính mờ, chữ đỏ */
+html body header{background:rgba(247,242,234,.78);-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);color:var(--fc-ink);box-shadow:none;border:0;min-height:54px;padding:calc(8px + env(safe-area-inset-top)) 18px 8px}
+html body header strong{color:var(--fc-primary);font-size:20px;font-weight:800;letter-spacing:-.02em}
+html body header .brand-dot{background:var(--t27-grad);box-shadow:0 0 0 4px rgba(179,32,47,.14)}
+html body header .account button,html body header #signout{color:var(--fc-ink);background:#fff;border-color:var(--fc-bd)}
+
+/* Thanh điều hướng dưới: nổi, bo tròn, kính mờ */
+html body .fc-bottom-nav{left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));height:64px;padding:0 8px;border:1px solid rgba(255,255,255,.9);border-radius:32px;background:rgba(255,252,247,.82);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);box-shadow:0 10px 30px rgba(60,30,20,.16),0 1px 0 rgba(255,255,255,.8) inset;display:flex;align-items:center;justify-content:space-between;z-index:40}
+html body .fc-bottom-nav button{flex:0 0 auto;flex-direction:row;gap:8px;min-height:48px;width:48px;height:48px;padding:0;border-radius:24px;color:var(--fc-mute);justify-content:center;transition:background .2s,color .2s}
+html body .fc-bottom-nav button svg{width:22px;height:22px}
+html body .fc-bottom-nav button span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+html body .fc-bottom-nav button[aria-current=page]{width:auto;padding:0 18px;background:var(--t27-grad);color:#fff;font-weight:600;box-shadow:0 6px 16px rgba(179,32,47,.35)}
+html body .fc-bottom-nav button[aria-current=page] span{position:static;width:auto;height:auto;overflow:visible;clip:auto;font-size:14px}
+html body .fc-bottom-nav button[aria-current=page] svg{width:20px;height:20px;stroke-width:2}
+
+/* Khung nội dung */
+html body main#app,html body #fc-more{padding:8px 20px 24px}
+html body .fc-market{padding:8px 20px 24px}
+html body .card,html body .fc-card,html body .fc-ov,html body .fc-market-chart,html body .fm-xls,html body .auth-card,html body .history-row{background:#fff;border:0;border-radius:26px;box-shadow:var(--t27-shadow)}
+html body .card{padding:18px}
+html body .fc-fold,html body .fc-market details{background:#fff;border:0;border-radius:26px;box-shadow:var(--t27-shadow);padding:16px 18px}
+html body .fc-fold .fc-card{box-shadow:none;background:transparent;padding:0}
+html body h1,html body .card h1,html body #fc-more h1{font-size:32px;line-height:1.1;font-weight:800;letter-spacing:-.02em;color:var(--fc-ink)}
+html body .card h1{font-size:24px}
+html body h2,html body .fc-card>h2{color:var(--fc-dark)}
+html body .fc-market-head h2{font-size:32px;line-height:1.1;font-weight:800;letter-spacing:-.02em;color:var(--fc-ink);margin:0}
+html body .fc-market-head::before{content:"Chào năm mới 2027";display:block;font-size:13px;font-weight:600;color:var(--fc-primary);letter-spacing:.02em;margin:0 0 2px}
+html body .fc-market-head p{color:var(--fc-mute);font-size:14px;line-height:1.45}
+html body .cat-head h2{font-size:28px;font-weight:800;color:var(--fc-ink);letter-spacing:-.02em}
+
+/* Thẻ chính đỏ gradient (Giá thị trường chưa có dữ liệu) */
+html body #fm-today:not(:has(.fc-ov)){background:var(--t27-grad);color:#fff;border-radius:30px;padding:22px;position:relative;overflow:hidden;box-shadow:0 14px 30px rgba(179,32,47,.32)}
+html body #fm-today:not(:has(.fc-ov))::after{content:"";position:absolute;right:-30px;top:-30px;width:140px;height:140px;border-radius:50%;border:1.5px solid rgba(255,255,255,.28);pointer-events:none}
+html body #fm-today:not(:has(.fc-ov)) .fc-market-note{color:#fff;opacity:.92;font-size:14px;line-height:1.45;margin:0}
+html body #fm-today:not(:has(.fc-ov)) .fm-src span,html body #fm-today:not(:has(.fc-ov)) .fm-src span.bad{background:rgba(255,255,255,.2);border:0;color:#fff;font-size:13px;font-weight:600;padding:7px 14px;border-radius:16px}
+html body .fm-src span{border:0;box-shadow:var(--t27-shadow)}
+html body .fm-src span.bad{background:#FBEFD2;color:#7a4b00}
+html body .fm-src{gap:8px;font-size:13px}
+
+/* Thẻ tải Excel + nút tối */
+html body .fm-xls{padding:18px;margin:0 0 14px}
+html body .fm-xls strong{font-size:16px}
+html body .fm-xls-btn,html body a.fm-xls-btn{display:flex;align-items:center;justify-content:center;width:100%;height:50px;border-radius:25px;background:var(--fc-ink);color:#fff;font-weight:700;font-size:15px;text-decoration:none;border:0}
+html body .fc-fold>summary,html body .fc-market summary{font-size:15px;font-weight:700;color:var(--fc-ink)}
+
+/* Nút */
+html body button.action,html body .save-button,html body .auth-card button,html body .install-guide button{border-radius:999px;font-weight:600}
+html body .save-button,html body .auth-card button,html body .install-guide button{background:var(--t27-grad);color:#fff;border:0;box-shadow:0 6px 16px rgba(179,32,47,.28)}
+html body button.action{background:#fff;color:var(--fc-dark);border:1px solid var(--fc-line)}
+html body button.action:hover,html body .product-hit:hover{background:var(--fc-soft)}
+html body .history-row button{background:var(--fc-soft);color:var(--fc-dark)}
+
+/* Ô nhập */
+html body input,html body select,html body textarea{border:1px solid rgba(43,27,23,.12);border-radius:14px;background:#fff;color:var(--fc-ink)}
+html body input:focus,html body select:focus,html body textarea:focus{outline:2px solid rgba(179,32,47,.28);outline-offset:0;border-color:var(--fc-primary)}
+html body .field label,html body label{color:var(--fc-mute)}
+
+/* Nút gạt Tính toán | Tiện ích */
+html body #fc-seg{max-width:720px;margin:8px max(20px,calc((100% - 720px)/2)) 0;padding:4px;display:flex;border-radius:23px;background:#EDE5D8}
+html body #fc-seg[hidden]{display:none}
+html body #fc-seg{gap:0}
+html body #fc-seg button{border:0;background:transparent;color:var(--fc-mute);min-height:38px;border-radius:19px;font-size:14px;font-weight:600}
+html body #fc-seg button[aria-pressed=true]{background:#fff;color:var(--fc-ink);box-shadow:0 2px 8px rgba(60,30,20,.12);border:0}
+
+/* Chọn vật nuôi: ô to bo tròn */
+html body main#app .tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0;background:transparent;border:0;box-shadow:none}
+html body main#app .tabs button{position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;min-height:104px;height:104px;padding:16px;border:0;border-radius:26px;background:#fff;color:var(--fc-ink);font-size:17px;font-weight:700;text-align:left;box-shadow:var(--t27-shadow)}
+html body main#app .tabs button[aria-selected=true]{background:var(--t27-grad);color:#fff;box-shadow:0 10px 22px rgba(179,32,47,.3)}
+html body main#app .tabs button::before{content:"";position:absolute;left:16px;top:14px;width:30px;height:30px;background:currentColor;opacity:.9;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+html body main#app .tabs button:not([aria-selected=true])::before{background:var(--fc-primary)}
+html body main#app .tabs [data-tab=chicken]{--ic:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M7 14a6 6 0 0 1 11 0c0 3-2 5-5.5 5S7 17 7 14zM15 8.5a2.5 2.5 0 1 1 3 2.4M18 9l3 1-3 1'/></svg>")}
+html body main#app .tabs [data-tab=pig]{--ic:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M4 12a8 7 0 0 1 14-3l3-1v4l-2 1a6 6 0 0 1-3 4v2h-3v-1h-3v1H7v-2a6 6 0 0 1-3-5z'/></svg>")}
+html body main#app .tabs [data-tab=sow]{--ic:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M3 13a8 6 0 0 1 14-2l4-1v4l-3 1a5 5 0 0 1-3 3v2h-3v-1h-3v1H6v-2a5 5 0 0 1-3-5zM9 11h.01'/></svg>")}
+
+/* Bảng giá, kết quả, danh sách */
+html body .result,html body .result:first-child{background:var(--fc-soft);border:0;border-radius:18px}
+html body .result strong{color:var(--fc-primary)}
+html body .catalog-item{border-color:rgba(43,27,23,.08)}
+html body .catalog-item b,html body .line-summary{color:var(--fc-primary)}
+html body .feedline{background:#FCF9F4;border:0;border-radius:20px}
+html body .fm-xls,html body .fc-ov{padding:18px}
+html body .fc-badge{background:#FBEFD2;color:#7a4b00}
+html body .install-guide{border:0;border-left:0;border-radius:22px;background:#fff;box-shadow:var(--t27-shadow)}
+
+/* Trang trí hoa đào */
+#t27-layer{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+#t27-layer .t27-br{position:absolute;width:min(78vw,300px);height:auto;opacity:.95}
+#t27-layer .t27-tr{top:0;right:0}
+#t27-layer .t27-bl{bottom:0;left:0}
+#t27-layer .t27-pet{position:fixed;inset:0;overflow:hidden;z-index:25;pointer-events:none}
+#t27-layer .pt{position:absolute;top:-30px;will-change:transform}
+@keyframes fall{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(var(--dx),110vh) rotate(540deg)}}
+@keyframes sway{0%{transform:rotate(-28deg) translateX(-8px)}100%{transform:rotate(28deg) translateX(8px)}}
+@media (prefers-reduced-motion:reduce){#t27-layer .pt{animation:none!important;display:none}}
+@media print{#t27-layer{display:none}}
+@media (min-width:900px){#t27-layer .t27-br{width:380px}}
+html body main#app,html body #fc-market,html body #fc-more,html body #fc-game,html body #fc-launch,html body #fc-tool-host,html body #fc-seg,html body .auth-shell{position:relative;z-index:1}
+
+/* Chọn phép tính (màn Công cụ) */
+html body #fc-launch,html body #fc-tool-host{padding-left:20px!important;padding-right:20px!important}
+html body .fl-card{background:transparent;border:0;border-radius:0;padding:0;box-shadow:none}
+html body .fl-step{font-size:13px;font-weight:600;color:var(--fc-primary);text-transform:none;letter-spacing:.02em;margin:8px 0 10px}
+html body .fl-chips{gap:12px}
+html body .fl-chips button{position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;min-height:104px;height:104px;padding:16px;border:0;border-radius:26px;background:#fff;color:var(--fc-ink);font-size:17px;font-weight:700;text-align:left;box-shadow:var(--t27-shadow)}
+html body .fl-chips button[aria-pressed=true]{background:var(--t27-grad);color:#fff;box-shadow:0 10px 22px rgba(179,32,47,.3)}
+html body .fl-chips button::before{content:"";position:absolute;left:16px;top:14px;width:30px;height:30px;background:var(--fc-primary);-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+html body .fl-chips button[aria-pressed=true]::before{background:#fff}
+html body .fl-chips button:nth-child(1){--ic:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M7 14a6 6 0 0 1 11 0c0 3-2 5-5.5 5S7 17 7 14zM15 8.5a2.5 2.5 0 1 1 3 2.4M18 9l3 1-3 1'/></svg>")}
+html body .fl-chips button:nth-child(2){--ic:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M4 12a8 7 0 0 1 14-3l3-1v4l-2 1a6 6 0 0 1-3 4v2h-3v-1h-3v1H7v-2a6 6 0 0 1-3-5z'/></svg>")}
+html body .fl-chips button:nth-child(3){--ic:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M3 13a8 6 0 0 1 14-2l4-1v4l-3 1a5 5 0 0 1-3 3v2h-3v-1h-3v1H6v-2a5 5 0 0 1-3-5zM9 11h.01'/></svg>")}
+html body .fl-chips button:nth-child(4){--ic:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3c3.5 0 6 5.5 6 9.5a6 6 0 0 1-12 0C6 8.5 8.5 3 12 3z'/></svg>")}
+html body .fl-opt{border:0;border-radius:22px;background:#fff;box-shadow:var(--t27-shadow);padding:12px 16px}
+html body .fl-opt[aria-current=true]{background:var(--fc-soft);box-shadow:0 0 0 2px var(--fc-primary) inset}
+html body .fl-hint{color:var(--fc-mute);font-size:14px;padding:4px 6px}
+html body .fl-bar{background:#fff;border-radius:26px;box-shadow:var(--t27-shadow)}
+html body .fl-change{border-radius:999px}
+html body #fc-tool-host #fc-tools{border:0;border-radius:26px;box-shadow:var(--t27-shadow);padding:16px 18px;background:#fff}
+@media (min-width:640px){html body .fc-bottom-nav{left:50%;right:auto;width:520px;transform:translateX(-50%)}}
+html body .uq-btn{border-radius:999px}
+html body .uq-btn.pri{background:var(--t27-grad);border-color:transparent;color:#fff}
