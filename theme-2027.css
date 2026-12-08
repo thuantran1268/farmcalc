@@ -41,10 +41,10 @@ html body .fc-market-head p{color:var(--fc-mute);font-size:14px;line-height:1.45
 html body .cat-head h2{font-size:28px;font-weight:800;color:var(--fc-ink);letter-spacing:-.02em}
 
 /* Thẻ chính đỏ gradient (Giá thị trường chưa có dữ liệu) */
-html body #fm-today:not(:has(.fc-ov)){background:var(--t27-grad);color:#fff;border-radius:30px;padding:22px;position:relative;overflow:hidden;box-shadow:0 14px 30px rgba(179,32,47,.32)}
-html body #fm-today:not(:has(.fc-ov))::after{content:"";position:absolute;right:-30px;top:-30px;width:140px;height:140px;border-radius:50%;border:1.5px solid rgba(255,255,255,.28);pointer-events:none}
-html body #fm-today:not(:has(.fc-ov)) .fc-market-note{color:#fff;opacity:.92;font-size:14px;line-height:1.45;margin:0}
-html body #fm-today:not(:has(.fc-ov)) .fm-src span,html body #fm-today:not(:has(.fc-ov)) .fm-src span.bad{background:rgba(255,255,255,.2);border:0;color:#fff;font-size:13px;font-weight:600;padding:7px 14px;border-radius:16px}
+html body #fm-today:not(:has(.fm-grp)):not(:has(.fc-ov)){background:var(--t27-grad);color:#fff;border-radius:30px;padding:22px;position:relative;overflow:hidden;box-shadow:0 14px 30px rgba(179,32,47,.32)}
+html body #fm-today:not(:has(.fm-grp)):not(:has(.fc-ov))::after{content:"";position:absolute;right:-30px;top:-30px;width:140px;height:140px;border-radius:50%;border:1.5px solid rgba(255,255,255,.28);pointer-events:none}
+html body #fm-today:not(:has(.fm-grp)):not(:has(.fc-ov)) .fc-market-note{color:#fff;opacity:.92;font-size:14px;line-height:1.45;margin:0}
+html body #fm-today:not(:has(.fm-grp)):not(:has(.fc-ov)) .fm-src span,html body #fm-today:not(:has(.fm-grp)):not(:has(.fc-ov)) .fm-src span.bad{background:rgba(255,255,255,.2);border:0;color:#fff;font-size:13px;font-weight:600;padding:7px 14px;border-radius:16px}
 html body .fm-src span{border:0;box-shadow:var(--t27-shadow)}
 html body .fm-src span.bad{background:#FBEFD2;color:#7a4b00}
 html body .fm-src{gap:8px;font-size:13px}
@@ -130,3 +130,57 @@ html body #fc-tool-host #fc-tools{border:0;border-radius:26px;box-shadow:var(--t
 @media (min-width:640px){html body .fc-bottom-nav{left:50%;right:auto;width:520px;transform:translateX(-50%)}}
 html body .uq-btn{border-radius:999px}
 html body .uq-btn.pri{background:var(--t27-grad);border-color:transparent;color:#fff}
+
+/* ===== Gọn cho điện thoại: tràn viền, ít lề, chữ & khung nhỏ hơn để thấy nhiều thông tin hơn ===== */
+html body{padding-bottom:92px}
+html body header{min-height:44px;padding:calc(4px + env(safe-area-inset-top)) 14px 4px}
+html body header strong{font-size:18px}
+html body main#app,html body #fc-more,html body #fc-game,html body .fc-market{padding-left:12px;padding-right:12px;padding-top:4px;padding-bottom:16px}
+html body #fc-launch,html body #fc-tool-host{padding-left:12px!important;padding-right:12px!important}
+html body #fc-seg{margin-left:12px;margin-right:12px;margin-top:4px}
+html body .fc-market-head::before{font-size:12px;margin:0}
+html body .fc-market-head h2{font-size:24px}
+html body .fc-market-head p{font-size:12.5px;margin:2px 0 8px;line-height:1.35}
+html body h1,html body #fc-more h1,html body .cat-head h2{font-size:24px}
+html body .card h1{font-size:20px}
+html body .card,html body .fc-card,html body .fc-ov,html body .fm-xls,html body .fc-market-chart,html body .auth-card,html body .install-guide,html body .fl-bar,html body #fc-tool-host #fc-tools{border-radius:18px;padding:12px 14px}
+html body .fc-fold,html body .fc-market details{border-radius:18px;padding:12px 14px}
+html body .fm-grp{background:#fff;border:0;border-radius:18px;box-shadow:var(--t27-shadow);padding:0 14px;color:var(--fc-ink)}
+html body .fm-grp>summary{min-height:46px;font-size:15px}
+html body .fm-row{padding:9px 0;border-top-color:rgba(43,27,23,.08)}
+html body .fm-row .l{font-size:14px;color:var(--fc-ink)}
+html body .fm-row .l small{font-size:11.5px;color:var(--fc-mute)}
+html body .fm-row .p{font-size:15px;color:var(--fc-ink)}
+html body .fm-sec{font-size:15px;margin:8px 2px 4px}
+html body .fm-today{gap:8px;margin:0 0 10px}
+html body #fm-today:not(:has(.fm-grp)):not(:has(.fc-ov)){padding:16px;border-radius:22px}
+html body #fm-today:not(:has(.fm-grp)):not(:has(.fc-ov)) .fm-src span,html body #fm-today:not(:has(.fm-grp)):not(:has(.fc-ov)) .fm-src span.bad{font-size:12px;padding:5px 11px}
+html body .fm-src{gap:6px}
+html body .fm-src span{font-size:12px;padding:5px 11px}
+html body .fm-xls{padding:12px 14px;margin:0 0 10px;gap:8px}
+html body .fm-xls-btn,html body a.fm-xls-btn{height:44px;font-size:14px}
+html body main#app .tabs,html body .fl-chips{gap:8px}
+html body main#app .tabs button,html body .fl-chips button{min-height:78px;height:78px;padding:12px 14px;border-radius:20px;font-size:16px}
+html body main#app .tabs button::before,html body .fl-chips button::before{left:14px;top:11px;width:24px;height:24px}
+html body .fl-opt{border-radius:16px;padding:10px 14px;min-height:50px}
+html body .fl-step{margin:6px 0 8px}
+html body #fc-seg button{min-height:34px;font-size:13.5px}
+html body .fc-bottom-nav{left:12px;right:12px;bottom:calc(8px + env(safe-area-inset-bottom));height:56px;border-radius:28px;padding:0 6px}
+html body .fc-bottom-nav button{width:44px;height:44px;min-height:44px;border-radius:22px}
+html body .fc-bottom-nav button[aria-current=page]{padding:0 14px}
+html body .fc-bottom-nav button[aria-current=page] span{font-size:13px}
+#t27-layer .t27-br{width:min(54vw,210px);opacity:.9}
+@media (min-width:640px){html body .fc-bottom-nav{width:480px}}
+
+/* gọn thêm: tên bên trái chiếm 2 dòng, giá + tăng/giảm xếp bên phải */
+html body .fm-row{padding:7px 0;gap:0 10px;align-items:center}
+html body .fm-row .l{grid-row:1/3;grid-column:1;font-size:14px;line-height:1.25}
+html body .fm-row .p{grid-column:2;grid-row:1;font-size:15px;line-height:1.25}
+html body .fm-row .d{grid-column:2;grid-row:2;font-size:12px;line-height:1.2;margin:0}
+html body .fm-grp>summary{min-height:42px}
+html body .fm-grp{padding:0 12px}
+html body .fm-today{gap:6px}
+html body .fm-src span{font-size:11.5px;padding:4px 10px}
+html body .fc-market-head h2{font-size:22px;line-height:1.15}
+html body .fc-market-head p{font-size:12px;margin:2px 0 6px}
+html body header{padding-top:calc(2px + env(safe-area-inset-top))}
