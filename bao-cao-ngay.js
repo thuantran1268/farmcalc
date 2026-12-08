@@ -1,5 +1,5 @@
 /* Báo cáo ngày: gõ tên khách là tự điền thông tin; kế hoạch ngày mai lấy từ kế hoạch tuần dán từ Excel.
-   Mọi dữ liệu chỉ lưu trên máy này (localStorage), tách theo email đăng nhập. Không gửi đi đâu.
+   Dữ liệu lưu trên máy (localStorage, tách theo email) và tự đồng bộ lên tài khoản (Supabase, cần chạy schema-bao-cao.sql) để mở được trên mọi máy.
    Giao diện nằm trong Shadow DOM nên không ảnh hưởng và không bị ảnh hưởng bởi CSS của trang. */
 (function () {
   'use strict';
@@ -17,7 +17,10 @@ var $=function(s){return sr.querySelector(s)};
 var seed=[];
 var PROV=' . Thái Nguyên';
 function norm(s){return (s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'d').toLowerCase().replace(/\s+/g,' ').trim()}
-function ls(k,v){k=PFX+k;try{if(v===undefined){var r=localStorage.getItem(k);return r?JSON.parse(r):null}localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
+var SK=['bc_custom','bc_draft','bc_plans','bc_week','bc_lastplan'],TK=PFX+'_t';
+function tmap(){try{return JSON.parse(localStorage.getItem(TK)||'{}')||{}}catch(e){return {}}}
+function setT(k,t){var m=tmap();m[k]=t;try{localStorage.setItem(TK,JSON.stringify(m))}catch(e){}}
+function ls(k,v){var k0=k;k=PFX+k;try{if(v===undefined){var r=localStorage.getItem(k);return r?JSON.parse(r):null}localStorage.setItem(k,JSON.stringify(v));if(SK.indexOf(k0)>=0){setT(k0,Date.now());schedSync()}}catch(e){return null}}
 var custom=ls('bc_custom')||[];
 var db=[];
 function key(c){return norm(c.ten)+'|'+norm(c.diachi)}
@@ -255,7 +258,53 @@ if(!$('#week').value.trim())$('#wkd').open=true;
 
 fillD(false);
 window.addEventListener('beforeunload',saveDraft);window.addEventListener('pagehide',saveDraft);
-sr.addEventListener('input',function(){clearTimeout(timer);timer=setTimeout(saveDraft,600)});
+sr.addEventListener('input',function(){dirty=true;clearTimeout(timer);timer=setTimeout(saveDraft,600)});
+
+/* ---- Đồng bộ theo tài khoản: mỗi mục lấy bản mới hơn; danh sách khách và kế hoạch được gộp ---- */
+var dirty=false,busy=false,syncT=null,msgEl=document.createElement('div');
+msgEl.style.cssText='font-size:12px;color:#667085;margin:0 0 8px';msgEl.textContent='';
+(function(){var w=sr.querySelector('.wrap');if(w)w.insertBefore(msgEl,w.firstChild)})();
+function setMsg(t){msgEl.textContent=t}
+function gate(){return window.farmPriceGate&&window.farmPriceGate.gameRpc}
+function schedSync(){clearTimeout(syncT);syncT=setTimeout(syncNow,2500)}
+function adopt(k,c){try{localStorage.setItem(PFX+k,JSON.stringify(c.v))}catch(e){}setT(k,c.t)}
+function mergeVal(k,a,b,ta,tb){
+  var base=tb>ta?a:b,over=tb>ta?b:a,out;
+  if(k==='bc_custom'){var m={};(base||[]).concat(over||[]).forEach(function(c){m[key(c)]=c});out=Object.keys(m).map(function(x){return m[x]})}
+  else{out={};Object.keys(base||{}).forEach(function(x){out[x]=base[x]});Object.keys(over||{}).forEach(function(x){out[x]=over[x]});
+    var ks=Object.keys(out);if(ks.length>40)ks.slice(0,ks.length-40).forEach(function(x){delete out[x]})}
+  return out}
+function reloadUI(){
+  custom=ls('bc_custom')||[];rebuild();updCount();
+  var w2=ls('bc_week');if(w2&&$('#week').value!==w2)$('#week').value=w2;
+  if(!dirty){var d2=ls('bc_draft');
+    if(d2){rowsC=d2.rowsC||[];rowsD=d2.rowsD||[];if(d2.v){$('#vToday').value=d2.v[0]||'';$('#vMtd').value=d2.v[1]||'';$('#vTgt').value=d2.v[2]||''}
+      ['flyer','pig','agent','giong','noteC','noteD'].forEach(function(k){if(d2[k])$('#'+k).value=d2[k]})}
+    if(!rowsC.length)rowsC=[blank(false)];if(!rowsD.length)rowsD=[blank(true)];
+    render($('#rowsC'),rowsC,false);render($('#rowsD'),rowsD,true)}
+  renderPlanList()}
+function syncNow(){
+  if(busy||!gate())return;busy=true;
+  gate()('farmcalc_bcn_get',{}).then(function(res){
+    var cloud=(res&&res.data)||{},tm=tmap(),out={},need=false,changed=false;
+    SK.forEach(function(k){
+      var raw=localStorage.getItem(PFX+k),lv=null;try{lv=raw?JSON.parse(raw):null}catch(e){}
+      var lt=tm[k]||(lv!=null?1:0),c=cloud[k];
+      if(!c||c.v==null){if(lv!=null){var t=lt>1?lt:Date.now();out[k]={v:lv,t:t};setT(k,t);need=true}return}
+      if(lv==null){adopt(k,c);out[k]=c;changed=true;return}
+      if(k==='bc_custom'||k==='bc_plans'){
+        var mg=mergeVal(k,lv,c.v,lt,c.t),sm=JSON.stringify(mg),t2=Math.max(lt,c.t);
+        if(sm!==JSON.stringify(c.v)){t2=Date.now();need=true}
+        if(sm!==JSON.stringify(lv)){adopt(k,{v:mg,t:t2});changed=true}else setT(k,t2);
+        out[k]={v:mg,t:t2};return}
+      if(c.t>lt){if(k==='bc_draft'&&dirty){var t3=Date.now();out[k]={v:lv,t:t3};setT(k,t3);need=true;return}adopt(k,c);out[k]=c;changed=true}
+      else if(lt>c.t){out[k]={v:lv,t:lt};need=true}
+      else out[k]=c});
+    var p=need?gate()('farmcalc_bcn_save',{p_data:out}):Promise.resolve();
+    return p.then(function(){if(changed)reloadUI();var d=new Date();setMsg('☁ Đã đồng bộ theo tài khoản · '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2))})
+  }).catch(function(e){var m=String((e&&e.message)||e||'');setMsg(/not_logged_in|không|login/i.test(m)?'☁ Chưa đồng bộ: cần đăng nhập tài khoản.':'☁ Chưa đồng bộ được (dữ liệu vẫn lưu trên máy này).')}).then(function(){busy=false})}
+document.addEventListener('visibilitychange',function(){if(!document.hidden)syncNow()});
+setTimeout(syncNow,1200);setTimeout(syncNow,6000);
 
   }
   window.FarmBaoCaoNgay = { mount: mount };
