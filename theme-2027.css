@@ -170,7 +170,7 @@ html body .fc-bottom-nav button{width:44px;height:44px;min-height:44px;border-ra
 html body .fc-bottom-nav button[aria-current=page]{padding:0 14px}
 html body .fc-bottom-nav button[aria-current=page] span{font-size:13px}
 #t27-layer .t27-br{width:min(54vw,210px);opacity:.9}
-@media (min-width:640px){html body .fc-bottom-nav{width:480px}}
+@media (min-width:640px){html body .fc-bottom-nav{left:50%;right:auto;width:480px;transform:translateX(-50%)}}
 
 /* gọn thêm: tên bên trái chiếm 2 dòng, giá + tăng/giảm xếp bên phải */
 html body .fm-row{padding:7px 0;gap:0 10px;align-items:center}
