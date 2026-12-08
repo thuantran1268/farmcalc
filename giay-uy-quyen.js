@@ -39,19 +39,19 @@
 
   /* ---------- dữ liệu ---------- */
   function load() {
-    var d = { docs: [], draft: null };
-    try { var x = JSON.parse(localStorage.getItem(KEY) || '{}'); if (x && typeof x === 'object') { d.docs = Array.isArray(x.docs) ? x.docs : []; d.draft = x.draft || null; } } catch (e) {}
+    var d = { docs: [], draft: null, del: {} };
+    try { var x = JSON.parse(localStorage.getItem(KEY) || '{}'); if (x && typeof x === 'object') { d.docs = Array.isArray(x.docs) ? x.docs : []; d.draft = x.draft || null; d.del = (x.del && typeof x.del === 'object') ? x.del : {}; } } catch (e) {}
     return d;
   }
   var D = load();
-  function persist() { try { localStorage.setItem(KEY, JSON.stringify(D)); return true; } catch (e) { toast('Không lưu được (bộ nhớ máy đầy?)'); return false; } }
+  function persist() { try { localStorage.setItem(KEY, JSON.stringify(D)); if (!inSync) schedSync(); return true; } catch (e) { toast('Không lưu được (bộ nhớ máy đầy?)'); return false; } }
   function newDoc(base) { return { id: uid(), name: '', vals: base ? Object.assign({}, base.vals) : {}, sig: base && base.sig ? Object.assign({}, base.sig) : null, created: Date.now(), opened: Date.now() }; }
   var cur = D.draft || (D.docs.length ? D.docs.slice().sort(function (a, b) { return b.opened - a.opened; })[0] : newDoc());
   var sig = cur.sig || null;
   function isSaved(d) { return D.docs.indexOf(d) >= 0; }
   function touchCur() { // lưu thay đổi của giấy đang mở
     cur.sig = sig;
-    if (isSaved(cur)) { D.draft = null; } else { D.draft = cur; }
+    if (isSaved(cur)) { cur.upd = Date.now(); D.draft = null; } else { D.draft = cur; }
     persist();
   }
   function saveSig() { touchCur(); }
@@ -498,7 +498,7 @@
   }
   function saveCur() {
     askName(isSaved(cur) ? 'Đổi tên giấy' : 'Lưu giấy với tên', cur.name || val('name'), function (n) {
-      cur.name = n; cur.sig = sig; if (!isSaved(cur)) D.docs.push(cur); D.draft = null; cur.opened = Date.now(); persist(); redraw(); toast('Đã lưu “' + n + '”');
+      cur.name = n; cur.sig = sig; cur.upd = Date.now(); if (!isSaved(cur)) D.docs.push(cur); D.draft = null; cur.opened = Date.now(); persist(); redraw(); toast('Đã lưu “' + n + '”');
     });
   }
 
@@ -512,7 +512,7 @@
     inp.onchange = function () {
       var f = inp.files[0]; inp.remove(); if (!f) return;
       var r = new FileReader(); r.onload = function () {
-        try { var x = JSON.parse(r.result), n = 0; (x.docs || []).forEach(function (d) { if (!d || !d.vals) return; d.id = d.id || uid(); var i = D.docs.findIndex(function (z) { return z.id === d.id; }); if (i >= 0) D.docs[i] = d; else D.docs.push(d); n++; }); persist(); redraw(); toast('Đã nhập ' + n + ' giấy'); }
+        try { var x = JSON.parse(r.result), n = 0; (x.docs || []).forEach(function (d) { if (!d || !d.vals) return; d.id = d.id || uid(); d.upd = Date.now(); var i = D.docs.findIndex(function (z) { return z.id === d.id; }); if (i >= 0) D.docs[i] = d; else D.docs.push(d); n++; }); persist(); redraw(); toast('Đã nhập ' + n + ' giấy'); }
         catch (e) { toast('File không đúng định dạng'); }
       }; r.readAsText(f);
     };
@@ -521,9 +521,50 @@
 
   /* ---------- giao diện chính ---------- */
   var root, ro;
+
+  /* ---------- đồng bộ theo tài khoản (Supabase): giấy đã lưu dùng được trên mọi máy ---------- */
+  var CK = 'uq_' + (KM ? 'km' : 'ck'), inSync = false, syncBusy = false, syncTimer = null, syncStarted = false, syncMsg = '';
+  function gate() { return window.farmPriceGate && window.farmPriceGate.gameRpc; }
+  function schedSync() { clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, 2500); }
+  function ver(d) { return d.upd || d.created || 0; }
+  function mergeDocs(aDocs, aDel, bDocs, bDel) {
+    var del = {}, m = {};
+    [aDel || {}, bDel || {}].forEach(function (o) { Object.keys(o).forEach(function (k) { del[k] = Math.max(del[k] || 0, o[k]); }); });
+    (aDocs || []).concat(bDocs || []).forEach(function (d) {
+      if (!d || !d.id || !d.vals) return;
+      var o = m[d.id];
+      if (!o || ver(d) > ver(o)) { var n = Object.assign({}, d); if (o) n.opened = Math.max(d.opened || 0, o.opened || 0); m[d.id] = n; }
+      else if (o) { o.opened = Math.max(d.opened || 0, o.opened || 0); }
+    });
+    var docs = Object.keys(m).map(function (k) { return m[k]; }).filter(function (d) { return !(del[d.id] && del[d.id] >= ver(d)); });
+    return { docs: docs, del: del };
+  }
+  function syncNow() {
+    if (syncBusy || !gate()) return; syncBusy = true;
+    gate()('farmcalc_bcn_get', {}).then(function (res) {
+      var c = (res && res.data && res.data[CK]) || null, cv = c && c.v ? c.v : { docs: [], del: {} };
+      var mg = mergeDocs(D.docs, D.del, cv.docs, cv.del);
+      var sm = JSON.stringify(mg.docs.map(function (d) { return d.id + ':' + ver(d); }).sort()) + JSON.stringify(mg.del);
+      var cs = JSON.stringify((cv.docs || []).map(function (d) { return d.id + ':' + ver(d); }).sort()) + JSON.stringify(cv.del || {});
+      var ls0 = JSON.stringify(D.docs.map(function (d) { return d.id + ':' + ver(d); }).sort()) + JSON.stringify(D.del || {});
+      var needPush = sm !== cs, changed = sm !== ls0;
+      if (changed) {
+        inSync = true;
+        var curId = isSaved(cur) ? cur.id : null;
+        D.docs = mg.docs; D.del = mg.del;
+        if (curId) { var f = D.docs.filter(function (x) { return x.id === curId; })[0]; if (f) { cur = f; sig = f.sig || null; } else { cur = newDoc(); cur.vals.date = todayStr(); sig = null; D.draft = cur; } }
+        persist(); inSync = false;
+      }
+      var p = needPush ? gate()('farmcalc_bcn_save', { p_data: (function () { var o = {}; o[CK] = { v: { docs: mg.docs, del: mg.del }, t: Date.now() }; return o; })() }) : Promise.resolve();
+      return p.then(function () { var t = new Date(); syncMsg = '☁ Đã đồng bộ theo tài khoản · ' + ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2); if (changed) redraw(); else showSyncMsg(); });
+    }).catch(function (e) { var m = String((e && e.message) || e || ''); syncMsg = /not_logged_in|login/i.test(m) ? '☁ Chưa đồng bộ: cần đăng nhập tài khoản.' : '☁ Chưa đồng bộ được (giấy vẫn lưu trên máy này).'; showSyncMsg(); })
+      .then(function () { syncBusy = false; });
+  }
+  function showSyncMsg() { var e = root && root.querySelector && root.querySelector('.uq-syncmsg'); if (e) e.textContent = syncMsg; }
+  function startSync() { if (syncStarted) return; syncStarted = true; setTimeout(syncNow, 1200); setTimeout(syncNow, 6000); document.addEventListener('visibilitychange', function () { if (!document.hidden) syncNow(); }); }
   function redraw() { if (root && root.isConnected) mount(root); }
   function mount(el) {
-    root = el; el.replaceChildren(); css();
+    root = el; el.replaceChildren(); css(); startSync();
     var wrap = h('div', { class: 'uq' });
     wrap.append(h('div', { class: 'uq-card' },
       h('div', { class: 'uq-bar' }, h('span', { class: 'uq-cur', text: cur.name ? '📄 ' + cur.name : '📄 Giấy chưa đặt tên' }),
@@ -550,11 +591,12 @@
         h('button', { type: 'button', class: 'uq-open', onclick: function () { openDoc(d); } }, h('b', { text: d.name }), h('small', { text: 'Mở gần nhất: ' + fmtTime(d.opened) })),
         h('div', { class: 'uq-row' },
           btn('Dùng làm mẫu', function () { var n = newDoc(d); n.vals.date = todayStr(); cur = n; sig = n.sig; D.draft = n; persist(); redraw(); toast('Đã tạo giấy mới từ “' + d.name + '”, sửa rồi bấm Lưu'); }, 'sm'),
-          btn('Xóa', function () { if (confirm('Xóa giấy “' + d.name + '”?')) { D.docs = D.docs.filter(function (x) { return x !== d; }); if (cur === d) { cur = newDoc(); cur.vals.date = todayStr(); sig = null; D.draft = cur; } persist(); redraw(); } }, 'sm'))));
+          btn('Xóa', function () { if (confirm('Xóa giấy “' + d.name + '”?')) { D.docs = D.docs.filter(function (x) { return x !== d; }); D.del = D.del || {}; D.del[d.id] = Date.now(); if (cur === d) { cur = newDoc(); cur.vals.date = todayStr(); sig = null; D.draft = cur; } persist(); redraw(); } }, 'sm'))));
     });
     wrap.append(h('div', { class: 'uq-card' }, h('h3', { text: 'Giấy đã lưu (' + docs.length + ')' }), list,
       h('div', { class: 'uq-row' }, btn('Sao lưu', exportJson, 'sm'), btn('Nhập sao lưu', importJson, 'sm')),
-      h('p', { class: 'uq-note', text: 'Giấy và chữ ký chỉ lưu trên máy này. Hãy bấm “Sao lưu” thỉnh thoảng để không mất khi đổi máy hoặc xóa dữ liệu trình duyệt.' })));
+      h('p', { class: 'uq-note uq-syncmsg', text: syncMsg }),
+      h('p', { class: 'uq-note', text: 'Giấy và chữ ký tự đồng bộ theo tài khoản đang đăng nhập (xem dòng trên). Vẫn nên bấm “Sao lưu” thỉnh thoảng để có thêm bản dự phòng.' })));
     el.append(wrap);
 
     function fit() { var s = Math.min(1, (holder.clientWidth || 816) / 816), sc = holder.firstChild; sc.style.transform = 'scale(' + s + ')'; holder.style.height = (holder.firstChild.firstChild.offsetHeight * s) + 'px'; }
