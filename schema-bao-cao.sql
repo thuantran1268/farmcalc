@@ -1,4 +1,4 @@
--- FARMCALC · ĐỒNG BỘ "BÁO CÁO NGÀY" THEO TÀI KHOẢN (dùng được trên mọi máy)
+-- FARMCALC · ĐỒNG BỘ "BÁO CÁO NGÀY" VÀ "GIẤY ỦY QUYỀN" THEO TÀI KHOẢN (dùng được trên mọi máy)
 -- Cách chạy: Supabase → SQL Editor → New query → dán TOÀN BỘ file này → Run. Chạy lại nhiều lần vẫn an toàn.
 -- Mỗi tài khoản đã đăng nhập chỉ đọc/ghi được dữ liệu CỦA CHÍNH MÌNH. Web không đọc thẳng bảng, chỉ qua 2 hàm bên dưới.
 
@@ -26,11 +26,11 @@ declare cur jsonb; merged jsonb; k text; v jsonb;
 begin
   if auth.uid() is null then raise exception 'not_logged_in'; end if;
   if p_data is null or jsonb_typeof(p_data) <> 'object' then raise exception 'bad_data'; end if;
-  if octet_length(p_data::text) > 2000000 then raise exception 'too_big'; end if;
+  if octet_length(p_data::text) > 10000000 then raise exception 'too_big'; end if;
   select data into cur from public.farmcalc_bcn_data where user_id = auth.uid();
   merged := coalesce(cur, '{}'::jsonb);
   for k, v in select * from jsonb_each(p_data) loop
-    if k not in ('bc_custom','bc_draft','bc_plans','bc_week','bc_lastplan') then continue; end if;
+    if k not in ('bc_custom','bc_draft','bc_plans','bc_week','bc_lastplan','uq_ck','uq_km') then continue; end if;
     if jsonb_typeof(v) <> 'object' or not (v ? 't') or not (v ? 'v') then continue; end if;
     if not (merged ? k) or coalesce((merged->k->>'t')::numeric, 0) <= coalesce((v->>'t')::numeric, 0) then
       merged := jsonb_set(merged, array[k], v);
