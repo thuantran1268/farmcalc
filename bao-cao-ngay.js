@@ -38,7 +38,7 @@ $('#date').addEventListener('change',upNext);upNext();
 var prevDay=$('#date').value;
 $('#date').addEventListener('change',function(){var nv=$('#date').value;if(!nv||nv===prevDay)return;
   $('#date').value=prevDay;saveDraft();$('#date').value=nv;prevDay=nv;
-  if(rollover())$('#msg').textContent='Đã chuyển sang ngày '+fmt(pd())+': phần kết quả ngày trước đã được xóa, kế hoạch vẫn giữ.'});
+  rollover();});
 
 var LAB={ten:'Họ tên khách hàng',diachi:'Địa chỉ',sdt:'SĐT',vatnuoi:'Số lượng vật nuôi thực tế',quymo:'Quy mô',sanluong:'Sản lượng',mucdich:'Mục đích',ketqua:'Kết quả'};
 var PURP=['trao đổi cs bán hàng','thăm khách hàng','thăm khách hàng và mời cám','mời cám japfa','kiểm tra phản hồi chất lượng cám','trao đổi thông tin về giá cám','hỗ trợ con giống'];
@@ -99,7 +99,7 @@ function render(box,rows,plan){
 function saveDraft(){savePlan(fmt(next()));ls('bc_draft',{date:$('#date').value,rowsC:rowsC,rowsD:rowsD,v:[$('#vToday').value,$('#vMtd').value,$('#vTgt').value],noteC:$('#noteC').value,noteD:$('#noteD').value,flyer:$('#flyer').value,pig:$('#pig').value,agent:$('#agent').value,giong:$('#giong').value})}
 function addC(){rowsC.push(blank(false));render($('#rowsC'),rowsC,false)}
 function addD(){rowsD.push(blank(true));render($('#rowsD'),rowsD,true)}
-$('#addC').onclick=addC;$('#clrC').onclick=function(){rowsC=[blank(false)];$('#noteC').value='';render($('#rowsC'),rowsC,false);renderPlanList();saveDraft();$('#msg').textContent='Đã xóa hết phần kết quả. Bấm Đưa tất cả để lấy kế hoạch hôm nay.'};$('#addD').onclick=addD;
+$('#addC').onclick=addC;$('#clrC').onclick=function(){rowsC=[blank(false)];$('#noteC').value='';render($('#rowsC'),rowsC,false);var pr=dayPlan(pd()).rows;pr.forEach(function(r){if(!usedC(r))addToC(r)});renderPlanList();saveDraft();$('#msg').textContent=pr.length?('Đã xóa kết quả cũ và đưa '+pr.length+' khách của kế hoạch hôm nay vào, chỉ cần điền kết quả.'):'Đã xóa hết phần kết quả.'};$('#addD').onclick=addD;
 var dr=ls('bc_draft');
 if(dr){rowsC=dr.rowsC||[];rowsD=dr.rowsD||[];if(dr.v){$('#vToday').value=dr.v[0]||'';$('#vMtd').value=dr.v[1]||'';$('#vTgt').value=dr.v[2]||''}
   ['flyer','pig','agent','giong','noteC','noteD'].forEach(function(k){if(dr[k])$('#'+k).value=dr[k]})}
@@ -236,7 +236,9 @@ function rollover(){
     rowsC=[blank(false)];rowsD=[blank(true)];
     ['noteC','noteD','out','vToday'].forEach(function(k){$('#'+k).value=''});
     render($('#rowsC'),rowsC,false);render($('#rowsD'),rowsD,true);
+    var pr=dayPlan(pd()).rows;pr.forEach(function(r){if(!usedC(r))addToC(r)});
     saveDraft();
+    if(pr.length)$('#msg').textContent='Đã tự đưa '+pr.length+' khách của kế hoạch hôm nay vào kết quả, chỉ cần điền kết quả.';
     return true}
   return false}
 rollover();
@@ -269,9 +271,9 @@ sr.addEventListener('input',function(){dirty=true;clearTimeout(timer);timer=setT
 
 /* ---- Đồng bộ theo tài khoản: mỗi mục lấy bản mới hơn; danh sách khách và kế hoạch được gộp ---- */
 var dirty=false,busy=false,syncT=null,msgEl=document.createElement('div');
-msgEl.style.cssText='font-size:12px;color:#667085;margin:0 0 8px';msgEl.textContent='Báo cáo ngày · bản 5';
+msgEl.style.cssText='font-size:12px;color:#667085;margin:0 0 8px';msgEl.textContent='Báo cáo ngày · bản 6';
 (function(){var w=sr.querySelector('.wrap');if(w)w.insertBefore(msgEl,w.firstChild)})();
-var VER=' · bản 5';
+var VER=' · bản 6';
 function setMsg(t){msgEl.textContent=t+VER}
 function gate(){return window.farmPriceGate&&window.farmPriceGate.gameRpc}
 function schedSync(){clearTimeout(syncT);syncT=setTimeout(syncNow,2500)}
