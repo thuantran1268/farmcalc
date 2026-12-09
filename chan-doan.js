@@ -195,9 +195,7 @@
       if (x.b.hinh && x.b.hinh.length) {
         var gal = el('div', 'tr-gal cd-gal'); x.b.hinh.slice(0, 3).forEach(function (h) { gal.append(api.thumb(h)); }); card.append(gal);
       }
-      var go = el('button', 'tr-btn alt', 'Xem cẩm nang đầy đủ'); go.type = 'button';
-      go.onclick = function () { var nb = document.querySelector('#fc-bottom-nav [data-view="learn"]'); if (nb) nb.click(); setTimeout(function () { window.FarmTraining.show({ benh: x.b.id }); }, 30); };
-      card.append(go); sugg.append(card);
+      sugg.append(card);
     });
     var fu = followUps(c);
     if (fu.length) {
