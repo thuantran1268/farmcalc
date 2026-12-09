@@ -220,9 +220,10 @@ function renderPlanList(){
   $('#loadPlan').style.display=P.rows.length?'':'none';
   P.rows.forEach(function(r){var u=usedC(r);box.appendChild(chip((u?'✓ ':'+ ')+r.ten+(r.diachi?' – '+r.diachi:''),u,function(){addToC(r)}))});
   if(P.note){var nu=$('#noteC').value.split(/\r?\n/).map(function(x){return x.trim()}).indexOf(P.note)>=0;box.appendChild(chip((nu?'✓ ':'+ ')+'Ghi chú: '+P.note,nu,function(){addNoteC(P.note)}))}}
-$('#loadPlan').onclick=function(){dayPlan(pd()).rows.forEach(function(r){if(!usedC(r))addToC(r)})};
+$('#loadPlan').onclick=function(){var n=0,all=dayPlan(pd()).rows;all.forEach(function(r){if(!usedC(r)){addToC(r);n++}});
+  $('#planHint').textContent=n?('Đã đưa '+n+' khách vào kết quả.'):(all.length?'Tất cả khách trong kế hoạch đã có trong kết quả bên dưới.':'Không có khách nào trong kế hoạch.')};
 $('#date').addEventListener('change',renderPlanList);
-(function(){
+function rollover(){
   var d2=ls('bc_draft'),today=$('#date').value;
   if(d2&&d2.date&&d2.date!==today){
     var q=d2.date.split('-'),dd=new Date(+q[0],+q[1]-1,+q[2]);dd.setDate(dd.getDate()+1);
@@ -231,8 +232,10 @@ $('#date').addEventListener('change',renderPlanList);
     rowsC=[blank(false)];rowsD=[blank(true)];
     ['noteC','noteD','out','vToday'].forEach(function(k){$('#'+k).value=''});
     render($('#rowsC'),rowsC,false);render($('#rowsD'),rowsD,true);
-  }
-})();
+    saveDraft();
+    return true}
+  return false}
+rollover();
 renderPlanList();
 function updCount(){$('#custCount').textContent=db.length}
 updCount();
@@ -279,9 +282,11 @@ function reloadUI(){
   var w2=ls('bc_week');if(w2&&$('#week').value!==w2)$('#week').value=w2;
   if(!dirty){var d2=ls('bc_draft');
     if(d2){rowsC=d2.rowsC||[];rowsD=d2.rowsD||[];if(d2.v){$('#vToday').value=d2.v[0]||'';$('#vMtd').value=d2.v[1]||'';$('#vTgt').value=d2.v[2]||''}
-      ['flyer','pig','agent','giong','noteC','noteD'].forEach(function(k){if(d2[k])$('#'+k).value=d2[k]})}
+      ['flyer','pig','agent','giong'].forEach(function(k){if(d2[k])$('#'+k).value=d2[k]});
+      ['noteC','noteD'].forEach(function(k){$('#'+k).value=d2[k]||''})}
     if(!rowsC.length)rowsC=[blank(false)];if(!rowsD.length)rowsD=[blank(true)];
-    render($('#rowsC'),rowsC,false);render($('#rowsD'),rowsD,true)}
+    render($('#rowsC'),rowsC,false);render($('#rowsD'),rowsD,true);
+    rollover()}
   renderPlanList()}
 function syncNow(){
   if(busy||!gate())return;busy=true;
@@ -303,7 +308,12 @@ function syncNow(){
     var p=need?gate()('farmcalc_bcn_save',{p_data:out}):Promise.resolve();
     return p.then(function(){if(changed)reloadUI();var d=new Date();setMsg('☁ Đã đồng bộ theo tài khoản · '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2))})
   }).catch(function(e){var m=String((e&&e.message)||e||'');setMsg(/not_logged_in|không|login/i.test(m)?'☁ Chưa đồng bộ: cần đăng nhập tài khoản.':'☁ Chưa đồng bộ được (dữ liệu vẫn lưu trên máy này).')}).then(function(){busy=false})}
-document.addEventListener('visibilitychange',function(){if(!document.hidden)syncNow()});
+function todayStr(){var t=new Date();return t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2)}
+var loadedDay=$('#date').value;
+function newDayCheck(){var ts=todayStr();
+  if(ts!==loadedDay&&$('#date').value===loadedDay){saveDraft();loadedDay=ts;$('#date').value=ts;upNext();rollover();fillD(false);renderPlanList()}}
+document.addEventListener('visibilitychange',function(){if(!document.hidden){newDayCheck();syncNow()}});
+window.addEventListener('focus',newDayCheck);
 setTimeout(syncNow,1200);setTimeout(syncNow,6000);
 
   }
