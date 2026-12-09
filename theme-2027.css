@@ -106,7 +106,7 @@ html body .install-guide{border:0;border-left:0;border-radius:22px;background:#f
 @media (prefers-reduced-motion:reduce){#t27-layer .pt{animation:none!important;display:none}}
 @media print{#t27-layer{display:none}}
 @media (min-width:900px){#t27-layer .t27-br{width:380px}}
-html body main#app,html body #fc-market,html body #fc-more,html body #fc-game,html body #fc-launch,html body #fc-tool-host,html body #fc-seg,html body .auth-shell{position:relative;z-index:1}
+html body main#app,html body #fc-market,html body #fc-more,html body #fc-chat,html body #fc-launch,html body #fc-tool-host,html body #fc-seg,html body .auth-shell{position:relative;z-index:1}
 
 /* Chọn phép tính (màn Công cụ) */
 html body #fc-launch,html body #fc-tool-host{padding-left:20px!important;padding-right:20px!important}
@@ -135,7 +135,7 @@ html body .uq-btn.pri{background:var(--t27-grad);border-color:transparent;color:
 html body{padding-bottom:92px}
 html body header{min-height:44px;padding:calc(4px + env(safe-area-inset-top)) 14px 4px}
 html body header strong{font-size:18px}
-html body main#app,html body #fc-more,html body #fc-game,html body .fc-market{padding-left:12px;padding-right:12px;padding-top:4px;padding-bottom:16px}
+html body main#app,html body #fc-more,html body #fc-chat,html body .fc-market{padding-left:12px;padding-right:12px;padding-top:4px;padding-bottom:16px}
 html body #fc-launch,html body #fc-tool-host{padding-left:12px!important;padding-right:12px!important}
 html body #fc-seg{margin-left:12px;margin-right:12px;margin-top:4px}
 html body .fc-market-head::before{font-size:12px;margin:0}
