@@ -106,7 +106,24 @@
     return out;
   }
   function fdef(k) { var l = getFields().filter(function (f) { return f[0] === k; })[0]; return l || [k, k]; }
-  function val(k) { return (cur.vals[k] || '').toString().trim(); }
+  /* Tháng chiết khấu/khuyến mại tự lấy là THÁNG TRƯỚC của ngày làm giấy (gửi tháng 12 thì ghi tháng 11; gửi tháng 1 thì ghi tháng 12 năm trước).
+     Người dùng tự sửa tháng thì giữ theo ý họ (monMan); bấm "Xóa trống" ở ô tháng để quay lại tự động. */
+  function autoMon() {
+    var p = (cur.vals.date || todayStr()).split('-'), y = Number(p[0]), m = Number(p[1]) - 1;
+    if (m < 1) { m = 12; y--; }
+    return m + '.' + y;
+  }
+  function curMon() { return cur.vals.monMan && cur.vals.month ? String(cur.vals.month) : autoMon(); }
+  var AUTO_WORDS = /^toàn bộ tiền chiết khấu tháng\s*\d{1,2}(\.\d{4})?$/i;
+  function val(k) {
+    var v = (cur.vals[k] || '').toString().trim();
+    if (k === 'month') return curMon();
+    if (k === 'words' && !KM) {
+      var noAmt = !(cur.vals.amount || '').toString().trim();
+      if ((!v && noAmt) || AUTO_WORDS.test(v)) return 'Toàn bộ tiền chiết khấu tháng ' + curMon().split('.')[0];
+    }
+    return v;
+  }
   function bl(k, dots, text) {
     var v = val(k), s = h('span', { class: 'uq-b' + (v ? ' on' : ''), 'data-k': k });
     s.textContent = v ? (text != null ? text : v) : dots; return s;
@@ -453,7 +470,7 @@
 
   /* ---------- điền chỗ trống ---------- */
   function fieldInput(k) {
-    var f = fdef(k), kind = f[2] || 'text', v = cur.vals[k] || '';
+    var f = fdef(k), kind = f[2] || 'text', v = (k === 'month' || k === 'words') ? val(k) : (cur.vals[k] || '');
     var inp;
     if (kind === 'date') inp = h('input', { type: 'date', value: v || todayStr() });
     else if (kind === 'month') {
@@ -473,11 +490,12 @@
     if (k === 'amount') inp.oninput = function () { var d = inp.value.replace(/\D/g, ''); inp.value = d ? money(Number(d)) : ''; };
     function commit() {
       var v = readInput(k, inp); cur.vals[k] = v;
+      if (k === 'month') { if (v) cur.vals.monMan = '1'; else delete cur.vals.monMan; }
       if (k === 'amount') cur.vals.words = v ? words(v) : '';
       touchCur();
     }
     var m = modal(fdef(k)[1], h('div', null, inp), [
-      btn('Xóa trống', function () { cur.vals[k] = ''; if (k === 'amount') cur.vals.words = ''; touchCur(); m.close(); redraw(); }),
+      btn('Xóa trống', function () { cur.vals[k] = ''; if (k === 'month') delete cur.vals.monMan; if (k === 'amount') cur.vals.words = ''; touchCur(); m.close(); redraw(); }),
       btn('Xong', function () { commit(); m.close(); redraw(); }, 'pri'),
       btn('Tiếp →', function () { commit(); m.close(); redraw(); editField(FL[(idx + 1) % FL.length][0]); })
     ]);
