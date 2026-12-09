@@ -269,9 +269,10 @@ sr.addEventListener('input',function(){dirty=true;clearTimeout(timer);timer=setT
 
 /* ---- Đồng bộ theo tài khoản: mỗi mục lấy bản mới hơn; danh sách khách và kế hoạch được gộp ---- */
 var dirty=false,busy=false,syncT=null,msgEl=document.createElement('div');
-msgEl.style.cssText='font-size:12px;color:#667085;margin:0 0 8px';msgEl.textContent='';
+msgEl.style.cssText='font-size:12px;color:#667085;margin:0 0 8px';msgEl.textContent='Báo cáo ngày · bản 5';
 (function(){var w=sr.querySelector('.wrap');if(w)w.insertBefore(msgEl,w.firstChild)})();
-function setMsg(t){msgEl.textContent=t}
+var VER=' · bản 5';
+function setMsg(t){msgEl.textContent=t+VER}
 function gate(){return window.farmPriceGate&&window.farmPriceGate.gameRpc}
 function schedSync(){clearTimeout(syncT);syncT=setTimeout(syncNow,2500)}
 function adopt(k,c){try{localStorage.setItem(PFX+k,JSON.stringify(c.v))}catch(e){}setT(k,c.t)}
