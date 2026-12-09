@@ -7,7 +7,7 @@
   var root = document.getElementById('fc-learn-root');
   if (!root) return;
   var KEY = null, DATA = null, LOADING = null, LOADERR = '';
-  var S = { tab: 'lessons', group: 'all', q: '', prog: 'ga-de', quiz: null };
+  var S = { tab: 'cam', group: 'all', q: '', prog: 'ga-de', quiz: null, benh: null };
   var imgCache = new Map();
 
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
@@ -33,9 +33,13 @@
   function loadData() {
     if (DATA) return Promise.resolve(DATA);
     if (LOADING) return LOADING;
-    LOADING = fetchBin('index.bin').then(function (buf) {
-      var d = JSON.parse(new TextDecoder().decode(buf));
+    var dec = function (buf) { return JSON.parse(new TextDecoder().decode(buf)); };
+    LOADING = Promise.all([fetchBin('index.bin'), fetchBin('camnang.bin')]).then(function (r) {
+      var d = dec(r[0]), c = dec(r[1]);
       d.byId = {}; d.decks.forEach(function (x) { d.byId[x.id] = x; });
+      d.cam = c; d.camById = {};
+      c.benh.forEach(function (x) { d.camById[x.id] = x; });
+      c.chung.forEach(function (x) { d.camById[x.id] = x; });
       DATA = d; LOADERR = ''; return d;
     }).catch(function (e) { LOADERR = String(e && e.message || e); throw e; }).finally(function () { LOADING = null; });
     return LOADING;
@@ -50,22 +54,23 @@
   }
 
   /* ---------- khung chính ---------- */
+  var TABS = ['cam', 'vaccine', 'quiz', 'slides'];
   var head, searchIn, tabsBox, body;
   function build() {
     root.replaceChildren();
     root.className = 'tr-wrap';
     head = el('div', 'tr-head');
-    head.append(el('h1', '', 'Đào tạo'), el('p', 'tr-sub', 'Giáo án bệnh gà, heo, thuốc thú y và chương trình vaccine.'));
+    head.append(el('h1', '', 'Đào tạo'), el('p', 'tr-sub', 'Cẩm nang bệnh gà, heo (biên soạn lại từ giáo án), chương trình vaccine và ôn bài.'));
     root.append(head);
     body = el('div', 'tr-body'); body.setAttribute('aria-live', 'polite');
     if (!loggedIn()) { lockView(); return; }
     if (!DATA) { loadingView(); return; }
-    searchIn = el('input', 'tr-search'); searchIn.type = 'search'; searchIn.placeholder = 'Tìm bệnh, triệu chứng, thuốc…'; searchIn.setAttribute('aria-label', 'Tìm trong giáo án'); searchIn.value = S.q; searchIn.autocomplete = 'off';
-    searchIn.oninput = function () { S.q = searchIn.value; tabsBox.hidden = S.q.trim().length >= 2; drawBody(); };
+    searchIn = el('input', 'tr-search'); searchIn.type = 'search'; searchIn.placeholder = 'Tìm bệnh, triệu chứng, thuốc…'; searchIn.setAttribute('aria-label', 'Tìm trong cẩm nang'); searchIn.value = S.q; searchIn.autocomplete = 'off';
+    searchIn.oninput = function () { S.q = searchIn.value; S.benh = null; tabsBox.hidden = S.q.trim().length >= 2; drawBody(); };
     tabsBox = el('div', 'tr-tabs'); tabsBox.hidden = S.q.trim().length >= 2;
-    [['lessons', 'Bài giảng'], ['vaccine', 'Vaccine'], ['quiz', 'Ôn bài']].forEach(function (t) {
+    [['cam', 'Cẩm nang'], ['vaccine', 'Vaccine'], ['quiz', 'Ôn bài'], ['slides', 'Slide gốc']].forEach(function (t) {
       var b = el('button', '', t[1]); b.type = 'button'; b.setAttribute('aria-pressed', String(S.tab === t[0]));
-      b.onclick = function () { S.tab = t[0]; tabsBox.querySelectorAll('button').forEach(function (x, i) { x.setAttribute('aria-pressed', String(['lessons', 'vaccine', 'quiz'][i] === S.tab)); }); drawBody(); };
+      b.onclick = function () { S.tab = t[0]; S.benh = null; tabsBox.querySelectorAll('button').forEach(function (x, i) { x.setAttribute('aria-pressed', String(TABS[i] === S.tab)); }); drawBody(); };
       tabsBox.append(b);
     });
     root.append(searchIn, tabsBox, body);
@@ -98,7 +103,9 @@
     body.replaceChildren();
     var q = S.q.trim();
     if (q.length >= 2) return drawSearch(q);
-    if (S.tab === 'lessons') drawLessons();
+    if (S.benh && DATA.camById[S.benh]) return drawBenh(DATA.camById[S.benh]);
+    if (S.tab === 'cam') drawCam();
+    else if (S.tab === 'slides') drawLessons();
     else if (S.tab === 'vaccine') drawVaccine();
     else drawQuiz();
   }
@@ -126,6 +133,79 @@
     });
   }
 
+  /* ---------- cẩm nang ---------- */
+  function openBenh(id) { S.benh = id; S.q = ''; if (searchIn) searchIn.value = ''; if (tabsBox) tabsBox.hidden = false; drawBody(); window.scrollTo(0, 0); }
+  function thumb(h) {
+    var b = el('button', 'tr-th'); b.type = 'button';
+    var im = el('img'); im.alt = ''; im.loading = 'lazy';
+    var cap = el('small', '', h[2]);
+    b.append(im, cap);
+    getImg(h[0] + '/' + String(h[1]).padStart(2, '0') + '.bin').then(function (u) { im.src = u; }).catch(function () { b.classList.add('err'); });
+    b.onclick = function () { openSlide(h[0], h[1]); };
+    return b;
+  }
+  function openSlide(deckId, n) {
+    var d = DATA && DATA.byId[deckId]; if (!d) return;
+    var idx = 0; d.pages.forEach(function (p, k) { if (p.n === n) idx = k; });
+    openViewer(d, idx);
+  }
+  function benhCard(b) {
+    var c = el('button', 'tr-deck'); c.type = 'button';
+    c.append(el('strong', '', b.name), el('small', '', b.tl || b.who || ''));
+    c.onclick = function () { openBenh(b.id); };
+    return c;
+  }
+  function drawCam() {
+    var chips = el('div', 'tr-chips');
+    [['all', 'Tất cả'], ['ga', 'Gà'], ['heo', 'Heo'], ['chung', 'Chung']].forEach(function (g) {
+      var b = el('button', '', g[1]); b.type = 'button'; b.setAttribute('aria-pressed', String(S.group === g[0]));
+      b.onclick = function () { S.group = g[0]; drawBody(); }; chips.append(b);
+    });
+    body.append(chips);
+    body.append(el('p', 'tr-note', 'Mỗi bệnh được gom từ các bài giảng thành một trang: dấu hiệu, bệnh tích, bệnh dễ nhầm, xử lý, phòng bệnh, kèm hình mẫu. Muốn hỏi nhanh theo triệu chứng, dùng tab “Chẩn đoán” ở thanh dưới.'));
+    var C = DATA.cam;
+    [['ga', 'Bệnh trên gà'], ['heo', 'Bệnh trên heo'], ['chung', 'Kiến thức chung']].forEach(function (g) {
+      if (S.group !== 'all' && S.group !== g[0]) return;
+      var list = g[0] === 'chung' ? C.chung : C.benh.filter(function (b) { return b.sp === g[0]; });
+      if (!list.length) return;
+      body.append(el('h2', 'tr-h2', g[1]));
+      list.forEach(function (b) { body.append(benhCard(b)); });
+    });
+  }
+  var SEC = [['ly', 'Nguyên nhân, cách lây'], ['dh', 'Dấu hiệu nhận biết'], ['bt', 'Bệnh tích khi mổ khám'], ['nham', 'Dễ nhầm với bệnh nào'], ['cd', 'Chẩn đoán'], ['xl', 'Xử lý (theo giáo án)'], ['pb', 'Phòng bệnh'], ['luu', 'Cần nhớ']];
+  function drawBenh(b) {
+    var back = el('button', 'tr-back', '‹ Cẩm nang'); back.type = 'button'; back.onclick = function () { S.benh = null; drawBody(); window.scrollTo(0, 0); };
+    body.append(back);
+    var c = el('div', 'tr-card'); c.append(el('h2', '', b.name));
+    if (b.alias && b.alias.length) c.append(el('p', 'tr-alias', 'Còn gọi: ' + b.alias.join(', ')));
+    if (b.who) c.append(el('p', 'tr-who', '🎯 ' + b.who));
+    if (b.tl) c.append(el('p', 'tr-tl', b.tl));
+    body.append(c);
+    if (b.sec) {
+      b.sec.forEach(function (x) { var k = el('div', 'tr-card tr-sec'); k.append(el('h3', '', x[0]), el('p', '', x[1])); body.append(k); });
+    }
+    SEC.forEach(function (sx) {
+      var v = b[sx[0]]; if (!v || !v.length) return;
+      var k = el('div', 'tr-card tr-sec'); k.append(el('h3', '', sx[1]));
+      if (sx[0] === 'nham') {
+        v.forEach(function (n) { var r = el('div', 'tr-nham'); r.append(el('strong', '', n[0]), el('span', '', n[1])); k.append(r); });
+      } else {
+        var ul = el('ul', 'tr-notes'); v.forEach(function (t) { ul.append(el('li', '', t)); }); k.append(ul);
+      }
+      body.append(k);
+    });
+    if (b.hinh && b.hinh.length) {
+      var g = el('div', 'tr-card tr-sec'); g.append(el('h3', '', 'Hình mẫu để so sánh'), el('p', 'tr-note', 'Chạm vào hình để xem lớn, vuốt để xem các slide kế bên.'));
+      var gal = el('div', 'tr-gal'); b.hinh.forEach(function (h) { gal.append(thumb(h)); }); g.append(gal); body.append(g);
+    }
+    if (b.src && b.src.length) {
+      var r = el('div', 'tr-card tr-sec'); r.append(el('h3', '', 'Slide gốc'));
+      b.src.forEach(function (id) { var d = DATA.byId[id]; if (!d) return; var x = el('button', 'tr-btn alt', d.title); x.type = 'button'; x.onclick = function () { openViewer(d, 0); }; r.append(x); });
+      body.append(r);
+    }
+    body.append(el('p', 'tr-note', 'Nội dung biên soạn lại từ giáo án nội bộ Japfa để tham khảo. Liều thuốc và phác đồ cần theo hướng dẫn của bác sĩ thú y.'));
+  }
+
   /* ---------- tìm kiếm ---------- */
   function snippet(text, toks) {
     var w = String(text || '').split(/\s+/), at = -1;
@@ -141,9 +221,15 @@
       d.pages.forEach(function (p, i) { var pt = norm(p.t); if (toks.every(function (t) { return pt.indexOf(t) >= 0; })) { out.push({ d: d, i: i, p: p }); added++; } });
       if (titleHit && !added) out.push({ d: d, i: 0, p: d.pages[0] });
     });
+    var camHits = [];
+    DATA.cam.benh.concat(DATA.cam.chung).forEach(function (b) {
+      var h = norm([b.name, (b.alias || []).join(' '), b.tl, b.who, [].concat(b.ly || [], b.dh || [], b.bt || [], b.cd || [], b.xl || [], b.pb || [], b.luu || []).join(' '), (b.nham || []).map(function (n) { return n.join(' '); }).join(' '), (b.sec || []).map(function (n) { return n.join(' '); }).join(' ')].join(' '));
+      if (toks.every(function (t) { return h.indexOf(t) >= 0; })) camHits.push(b);
+    });
     var vac = [];
     DATA.vaccines.forEach(function (pr) { pr.groups.forEach(function (g) { g.rows.forEach(function (r) { var h = norm([r.name, r.dis, r.route, r.age, r.type].join(' ')); if (toks.every(function (t) { return h.indexOf(t) >= 0; })) vac.push({ pr: pr, r: r }); }); }); });
-    if (!out.length && !vac.length) { body.append(el('p', 'tr-note', 'Không thấy kết quả cho "' + q + '". Thử từ khóa ngắn hơn (ví dụ: coryza, tiêu chảy, vaccine).')); return; }
+    if (camHits.length) { body.append(el('h2', 'tr-h2', 'Trong cẩm nang (' + camHits.length + ' mục)')); camHits.forEach(function (b) { body.append(benhCard(b)); }); }
+    if (!out.length && !vac.length && !camHits.length) { body.append(el('p', 'tr-note', 'Không thấy kết quả cho "' + q + '". Thử từ khóa ngắn hơn (ví dụ: coryza, tiêu chảy, vaccine).')); return; }
     if (vac.length) {
       body.append(el('h2', 'tr-h2', 'Trong bảng vaccine'));
       vac.slice(0, 8).forEach(function (v) {
@@ -154,14 +240,14 @@
       });
     }
     if (out.length) {
-      body.append(el('h2', 'tr-h2', 'Trong giáo án (' + out.length + ' slide)'));
-      out.slice(0, 40).forEach(function (o) {
+      body.append(el('h2', 'tr-h2', 'Trong slide gốc (' + out.length + ' slide)'));
+      out.slice(0, camHits.length ? 8 : 40).forEach(function (o) {
         var b = el('button', 'tr-deck'); b.type = 'button';
         b.append(el('strong', '', o.d.title), el('small', '', 'Slide ' + o.p.n + ' · ' + snippet(o.p.t, toks)));
         b.onclick = function () { openViewer(o.d, o.i); };
         body.append(b);
       });
-      if (out.length > 40) body.append(el('p', 'tr-note', 'Còn ' + (out.length - 40) + ' kết quả nữa. Gõ thêm từ khóa để thu hẹp.'));
+      if (out.length > (camHits.length ? 8 : 40)) body.append(el('p', 'tr-note', 'Còn ' + (out.length - (camHits.length ? 8 : 40)) + ' kết quả nữa. Gõ thêm từ khóa để thu hẹp.'));
     }
   }
 
@@ -295,7 +381,14 @@
     S.tab = 'quiz'; drawBody(); window.scrollTo(0, 0);
   }
 
-  window.FarmTraining = { show: function () { build(); } };
+  window.FarmTraining = {
+    show: function (o) { if (o && o.benh) { S.tab = 'cam'; S.benh = o.benh; S.q = ''; } build(); },
+    api: {
+      loggedIn: loggedIn, ready: loadData, img: getImg, openSlide: openSlide,
+      err: function () { return LOADERR; }, retry: function () { LOADERR = ''; KEY = null; DATA = null; },
+      thumb: thumb, norm: norm
+    }
+  };
   window.addEventListener('farm-gate', function () { if (visible()) build(); });
   window.addEventListener('farm-prices-lock', function () { DATA = null; KEY = null; imgCache.forEach(function (u) { URL.revokeObjectURL(u); }); imgCache.clear(); closeViewer(); if (visible()) build(); });
 })();
