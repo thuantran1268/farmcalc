@@ -198,3 +198,9 @@ html body .fl-quick button{flex:1 1 130px;min-height:44px;border-radius:14px;bor
 html body .fc-cust{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 12px}
 html body .fc-cust select,html body .fc-cust input{min-height:44px;border-radius:12px;border:1px solid var(--fc-bd);padding:0 12px;font-size:15px;background:#fff;min-width:0}
 html body .fc-cust button{min-height:44px;border-radius:12px;border:1px solid var(--fc-line);background:var(--fc-soft);color:var(--fc-dark);font-weight:700}
+
+/* Thanh dưới: mỗi mục chiếm kín cả chiều ngang/chiều cao ô của nó, không còn khoảng trống chết giữa các nút (đỡ phải bấm 2 lần) */
+html body .fc-bottom-nav{display:flex;align-items:stretch;justify-content:stretch;padding:0 4px}
+html body .fc-bottom-nav button{position:relative;isolation:isolate;flex:1 1 0;min-width:0;width:auto;height:100%;min-height:48px;padding:0 4px;border-radius:0;background:none;box-shadow:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html body .fc-bottom-nav button[aria-current=page]{flex:2.4 1 0;padding:0 4px;background:none;box-shadow:none;color:#fff}
+html body .fc-bottom-nav button[aria-current=page]::before{content:"";position:absolute;inset:6px 2px;border-radius:999px;background:var(--t27-grad);box-shadow:0 6px 16px rgba(179,32,47,.35);z-index:-1}
