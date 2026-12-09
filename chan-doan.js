@@ -96,6 +96,45 @@
     return Object.keys(score).sort(function (a, b) { return score[b] - score[a]; }).slice(0, 4);
   }
 
+  /* ---------- Tra cứu MSD (chỉ là danh mục liên kết) ---------- */
+  var MODE = 'dx', MSD = { sp: 'all', q: '' };
+  function modeBar() {
+    var bar = el('div', 'tr-chips cd-mode');
+    [['dx', 'Chẩn đoán theo triệu chứng'], ['msd', 'Tra cứu MSD']].forEach(function (m) {
+      var b = el('button', '', m[1]); b.type = 'button'; b.setAttribute('aria-pressed', String(MODE === m[0]));
+      b.onclick = function () { MODE = m[0]; build(); }; bar.append(b);
+    });
+    return bar;
+  }
+  function msdPanel() {
+    var M = window.FarmMSD, box = el('div', 'cd-msd');
+    if (!M) { box.append(el('p', 'tr-note', 'Chưa tải được danh mục MSD. Tải lại trang rồi thử lại.')); root.append(box); return; }
+    box.append(el('p', 'cd-warn', 'Danh mục này chỉ dẫn tới trang MSD Veterinary Manual (miễn phí, tiếng Anh, viết cho bác sĩ thú y). Nội dung thuộc bản quyền MSD nên ứng dụng không sao chép, chỉ mở liên kết sang trang gốc.'));
+    var chips = el('div', 'tr-chips');
+    [['all', 'Tất cả'], ['ga', 'Gà'], ['heo', 'Heo']].forEach(function (c) {
+      var b = el('button', '', c[1]); b.type = 'button'; b.setAttribute('aria-pressed', String(MSD.sp === c[0]));
+      b.onclick = function () { MSD.sp = c[0]; draw(); }; chips.append(b);
+    });
+    var inp = el('input', 'cd-msd-q'); inp.type = 'search'; inp.placeholder = 'Gõ tên bệnh (tiếng Việt hoặc tiếng Anh)…'; inp.value = MSD.q; inp.setAttribute('aria-label', 'Tìm bệnh');
+    var out = el('div', 'cd-msd-list');
+    inp.oninput = function () { MSD.q = inp.value; draw(); };
+    function draw() {
+      chips.querySelectorAll('button').forEach(function (b, i) { b.setAttribute('aria-pressed', String(MSD.sp === ['all', 'ga', 'heo'][i])); });
+      out.replaceChildren();
+      var q = strip(MSD.q).toLowerCase().trim(), last = '', n = 0;
+      M.list.forEach(function (r) {
+        if (MSD.sp !== 'all' && r.sp !== MSD.sp) return;
+        if (q && strip(r.vi + ' ' + r.en + ' ' + r.g).toLowerCase().indexOf(q) < 0) return;
+        var key = r.sp + '|' + r.g;
+        if (key !== last) { out.append(el('h3', 'cd-msd-g', (r.sp === 'ga' ? 'Gà · ' : 'Heo · ') + r.g)); last = key; }
+        var a = el('a', 'cd-msd-row'); a.href = r.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+        a.append(el('strong', '', r.vi), el('small', '', r.en + ' ↗')); out.append(a); n++;
+      });
+      if (!n) out.append(el('p', 'tr-note', 'Không thấy bệnh nào khớp. Thử gõ tên tiếng Anh hoặc ít chữ hơn.'));
+    }
+    box.append(chips, inp, out); root.append(box); draw();
+  }
+
   /* ---------- vẽ ---------- */
   var log, sugg, picker, input;
   function build() {
@@ -103,6 +142,8 @@
     var head = el('div', 'cd-head');
     head.append(el('h1', '', 'Chẩn đoán bệnh'), el('p', 'cd-sub', 'Hỏi đáp theo triệu chứng để gợi ý bệnh gà, heo từ giáo án Japfa.'));
     root.append(head);
+    root.append(modeBar());
+    if (MODE === 'msd') { msdPanel(); return; }
     var api = T();
     if (!api || !(G() && G().user && G().user() && G().user().email)) { lock(); return; }
     if (!D) { loading(); return; }
