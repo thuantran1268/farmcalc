@@ -106,10 +106,17 @@
     });
     return bar;
   }
+  function msdLinks(r) {
+    var box = el('div', 'cd-msd-act');
+    var vi = el('a', 'vi', 'Xem bản dịch tiếng Việt'); vi.href = window.FarmMSD.tr(r.url);
+    var en = el('a', 'en', 'Bản gốc'); en.href = r.url;
+    [vi, en].forEach(function (a) { a.target = '_blank'; a.rel = 'noopener noreferrer'; box.append(a); });
+    return box;
+  }
   function msdPanel() {
     var M = window.FarmMSD, box = el('div', 'cd-msd');
     if (!M) { box.append(el('p', 'tr-note', 'Chưa tải được danh mục MSD. Tải lại trang rồi thử lại.')); root.append(box); return; }
-    box.append(el('p', 'cd-warn', 'Danh mục này chỉ dẫn tới trang MSD Veterinary Manual (miễn phí, tiếng Anh, viết cho bác sĩ thú y). Nội dung thuộc bản quyền MSD nên ứng dụng không sao chép, chỉ mở liên kết sang trang gốc.'));
+    box.append(el('p', 'cd-warn', 'Danh mục này chỉ dẫn tới trang MSD Veterinary Manual (miễn phí, tiếng Anh, viết cho bác sĩ thú y). Nội dung thuộc bản quyền MSD nên ứng dụng không sao chép, chỉ mở liên kết. Nút dịch dùng Google Dịch tự động: tên thuốc, liều dùng, thời gian ngưng thuốc có thể sai, hãy đối chiếu bản gốc và hỏi bác sĩ thú y. Nếu trang dịch không mở được, mở Bản gốc rồi dùng nút Dịch của Safari hoặc Chrome.'));
     var chips = el('div', 'tr-chips');
     [['all', 'Tất cả'], ['ga', 'Gà'], ['heo', 'Heo']].forEach(function (c) {
       var b = el('button', '', c[1]); b.type = 'button'; b.setAttribute('aria-pressed', String(MSD.sp === c[0]));
@@ -127,8 +134,8 @@
         if (q && strip(r.vi + ' ' + r.en + ' ' + r.g).toLowerCase().indexOf(q) < 0) return;
         var key = r.sp + '|' + r.g;
         if (key !== last) { out.append(el('h3', 'cd-msd-g', (r.sp === 'ga' ? 'Gà · ' : 'Heo · ') + r.g)); last = key; }
-        var a = el('a', 'cd-msd-row'); a.href = r.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
-        a.append(el('strong', '', r.vi), el('small', '', r.en + ' ↗')); out.append(a); n++;
+        var a = el('div', 'cd-msd-row');
+        a.append(el('strong', '', r.vi), el('small', '', r.en), msdLinks(r)); out.append(a); n++;
       });
       if (!n) out.append(el('p', 'tr-note', 'Không thấy bệnh nào khớp. Thử gõ tên tiếng Anh hoặc ít chữ hơn.'));
     }
@@ -235,6 +242,12 @@
       var api = T();
       if (x.b.hinh && x.b.hinh.length) {
         var gal = el('div', 'tr-gal cd-gal'); x.b.hinh.slice(0, 3).forEach(function (h) { gal.append(api.thumb(h)); }); card.append(gal);
+      }
+      var ml = window.FarmMSD && window.FarmMSD.forDisease ? window.FarmMSD.forDisease(x.b.id) : [];
+      if (ml.length) {
+        var mb = el('div', 'cd-card-msd'); mb.append(el('p', 'cd-miss', 'Đọc thêm trên MSD (tiếng Anh, bản dịch máy):'));
+        ml.forEach(function (r) { var w = el('div', 'cd-card-msd-r'); w.append(el('span', '', r.vi), msdLinks(r)); mb.append(w); });
+        card.append(mb);
       }
       sugg.append(card);
     });
