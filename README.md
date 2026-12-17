@@ -57,15 +57,13 @@ Các tệp liên quan: `pdf-export.js` (tạo PDF), `pdf-fonts.js` (font tiếng
 - Dữ liệu giá nạp bằng file `du-lieu-bang-gia.sql` (giữ riêng, không đưa lên GitHub) hoặc bằng `admin.html` → *Cập nhật bảng giá*.
 - `admin.html`: đăng nhập admin, duyệt hoặc từ chối thành viên, đặt lại thiết bị, cập nhật bảng giá. Phần *Thống kê sử dụng* vẫn dùng mật khẩu riêng.
 - Trong Supabase: Authentication → Providers → Email → tắt **Confirm email** để người đăng ký không bị kẹt.
-- Thanh dưới có 4 mục: Thị trường, Bảng giá, Công cụ (Tính toán + Tiện ích), Mini game.
+- Thanh dưới có 4 mục: Thị trường, Công cụ (Tính toán + Tiện ích), Bảng giá, Chẩn đoán.
 
-## Mini game "Gom đàn về trại"
+## Chẩn đoán (thanh dưới) và Tra cứu MSD
 
-- Nằm ở mục **Mini game** trên thanh dưới. Toàn bộ game ở trong `game.js` (không cần thư viện, không gửi dữ liệu đi đâu ngoài nhật ký `game` của `track.js`).
-- Game đi cảnh 3 màn: Đồng cỏ (cứu heo), Kho cám (cứu gà), Bờ ao (đánh Cáo Già, cứu bò). Có nút cảm ứng ◀ ▶ NHẢY, nút ⛶ để chơi toàn màn hình, và lưu kỷ lục cùng màn đang chơi trên từng máy.
-- **Bảng xếp hạng Top 10 và lưu điểm theo tài khoản:** chạy `schema-game.sql` một lần trong Supabase → SQL Editor (sau `schema-bang-gia.sql`). Cả tài khoản đăng ký và email công ty vào nhanh đều được lưu điểm. Người chơi tự đặt biệt danh (không trùng nhau), bảng chỉ hiện biệt danh và điểm, không hiện email. Điểm do trình duyệt gửi lên nên vẫn có thể bị gian lận; máy chủ chỉ chặn số điểm vô lý.
-- Muốn sửa màn chơi: mở `game.js`, tìm các mảng `L1`, `L2`, `L3`. Mỗi ký tự là một ô, chú thích ký hiệu nằm ở đầu file.
-
+- Mục **Chẩn đoán** hỏi đáp theo triệu chứng để gợi ý bệnh gà, heo từ cẩm nang soạn từ giáo án (không dùng AI). Mã: `chan-doan.js`; dữ liệu cẩm nang mã hóa nằm trong `training/` và đọc bằng `dao-tao.js` (cần đăng nhập, chìa khóa lấy qua RPC `farmcalc_training_key`, chạy `schema-bang-gia.sql` và file kích hoạt đào tạo một lần).
+- **Tra cứu MSD** (không cần đăng nhập): danh mục 102 bệnh gà, heo, chỉ lưu tên và đường dẫn trong `msd-links.js`, mở trang MSD Veterinary Manual ở tab mới. Nội dung MSD thuộc bản quyền nên web không sao chép; muốn đọc tiếng Việt thì dùng nút dịch của trình duyệt.
+- Không dùng `dao-tao.js` như một mục riêng nữa: thanh dưới chỉ có Thị trường, Công cụ, Bảng giá, Chẩn đoán.
 
 ## Báo cáo ngày (mục Tiện ích)
 
