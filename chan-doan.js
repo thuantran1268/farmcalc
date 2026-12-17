@@ -108,15 +108,15 @@
   }
   function msdLinks(r) {
     var box = el('div', 'cd-msd-act');
-    var vi = el('a', 'vi', 'Xem bản dịch tiếng Việt'); vi.href = window.FarmMSD.tr(r.url);
-    var en = el('a', 'en', 'Bản gốc'); en.href = r.url;
-    [vi, en].forEach(function (a) { a.target = '_blank'; a.rel = 'noopener noreferrer'; box.append(a); });
+    var en = el('a', 'vi', 'Mở bản gốc, rồi dịch bằng trình duyệt'); en.href = r.url;
+    var vi = el('a', 'en', 'Thử dịch nhanh'); vi.href = window.FarmMSD.tr(r.url);
+    [en, vi].forEach(function (a) { a.target = '_blank'; a.rel = 'noopener noreferrer'; box.append(a); });
     return box;
   }
   function msdPanel() {
     var M = window.FarmMSD, box = el('div', 'cd-msd');
     if (!M) { box.append(el('p', 'tr-note', 'Chưa tải được danh mục MSD. Tải lại trang rồi thử lại.')); root.append(box); return; }
-    box.append(el('p', 'cd-warn', 'Danh mục này chỉ dẫn tới trang MSD Veterinary Manual (miễn phí, tiếng Anh, viết cho bác sĩ thú y). Nội dung thuộc bản quyền MSD nên ứng dụng không sao chép, chỉ mở liên kết. Nút dịch dùng Google Dịch tự động: tên thuốc, liều dùng, thời gian ngưng thuốc có thể sai, hãy đối chiếu bản gốc và hỏi bác sĩ thú y. Nếu trang dịch không mở được, mở Bản gốc rồi dùng nút Dịch của Safari hoặc Chrome.'));
+    box.append(el('p', 'cd-warn', 'Danh mục này chỉ dẫn tới trang MSD Veterinary Manual (miễn phí, tiếng Anh, viết cho bác sĩ thú y). Nội dung thuộc bản quyền MSD nên ứng dụng không sao chép, chỉ mở liên kết. Cách đọc tiếng Việt ổn định nhất: mở bản gốc rồi dùng nút dịch của trình duyệt (Safari: bấm aA rồi chọn Dịch sang Tiếng Việt; Chrome: bấm dấu ba chấm rồi chọn Dịch). Nút Thử dịch nhanh qua Google Dịch có thể tự quay về tiếng Anh sau vài giây. Bản dịch máy có thể sai tên thuốc, liều dùng, thời gian ngưng thuốc: hãy đối chiếu bản gốc và hỏi bác sĩ thú y.'));
     var chips = el('div', 'tr-chips');
     [['all', 'Tất cả'], ['ga', 'Gà'], ['heo', 'Heo']].forEach(function (c) {
       var b = el('button', '', c[1]); b.type = 'button'; b.setAttribute('aria-pressed', String(MSD.sp === c[0]));
@@ -245,7 +245,7 @@
       }
       var ml = window.FarmMSD && window.FarmMSD.forDisease ? window.FarmMSD.forDisease(x.b.id) : [];
       if (ml.length) {
-        var mb = el('div', 'cd-card-msd'); mb.append(el('p', 'cd-miss', 'Đọc thêm trên MSD (tiếng Anh, bản dịch máy):'));
+        var mb = el('div', 'cd-card-msd'); mb.append(el('p', 'cd-miss', 'Đọc thêm trên MSD (tiếng Anh, tự dịch bằng trình duyệt):'));
         ml.forEach(function (r) { var w = el('div', 'cd-card-msd-r'); w.append(el('span', '', r.vi), msdLinks(r)); mb.append(w); });
         card.append(mb);
       }
