@@ -1,8 +1,8 @@
 {
   "source": "GREENFEED",
   "region": "Miền Bắc",
-  "checked_at": "2026-12-18T13:46+07:00",
-  "last_source_date": "2026-12-17",
+  "checked_at": "2026-12-19T13:29+07:00",
+  "last_source_date": "2026-12-18",
   "records": [
     {
       "date": "2026-10-01",
@@ -2388,6 +2388,50 @@
       "price_type": "range_midpoint",
       "price_min": 33500,
       "price_max": 34500
+    },
+    {
+      "date": "2026-12-18",
+      "product": "Gà Mía",
+      "region": "Miền Bắc",
+      "price": 52500,
+      "source": "GREENFEED",
+      "source_url": "https://www.greenfeed.com.vn/thuc-an-chan-nuoi-gia-suc-gia-cam/ngay-18-12-2026-gia-heo-hoi-giam-nhe-tai-cac-tinh-mien-bac-gia-ga-minh-du-tang-tai-tay-nam-bo-trong-khi-mien-trung-va-dong-nam-bo-giu-on-dinh/",
+      "price_type": "range_midpoint",
+      "price_min": 50500,
+      "price_max": 54500
+    },
+    {
+      "date": "2026-12-18",
+      "product": "Gà Ri",
+      "region": "Miền Bắc",
+      "price": 51000,
+      "source": "GREENFEED",
+      "source_url": "https://www.greenfeed.com.vn/thuc-an-chan-nuoi-gia-suc-gia-cam/ngay-18-12-2026-gia-heo-hoi-giam-nhe-tai-cac-tinh-mien-bac-gia-ga-minh-du-tang-tai-tay-nam-bo-trong-khi-mien-trung-va-dong-nam-bo-giu-on-dinh/",
+      "price_type": "range_midpoint",
+      "price_min": 50000,
+      "price_max": 52000
+    },
+    {
+      "date": "2026-12-18",
+      "product": "Heo hơi",
+      "region": "Miền Bắc",
+      "price": 51500,
+      "source": "GREENFEED",
+      "source_url": "https://www.greenfeed.com.vn/thuc-an-chan-nuoi-gia-suc-gia-cam/ngay-18-12-2026-gia-heo-hoi-giam-nhe-tai-cac-tinh-mien-bac-gia-ga-minh-du-tang-tai-tay-nam-bo-trong-khi-mien-trung-va-dong-nam-bo-giu-on-dinh/",
+      "price_type": "reported_average",
+      "price_min": 51000,
+      "price_max": 53500
+    },
+    {
+      "date": "2026-12-18",
+      "product": "Vịt thịt",
+      "region": "Miền Bắc",
+      "price": 34500,
+      "source": "GREENFEED",
+      "source_url": "https://www.greenfeed.com.vn/thuc-an-chan-nuoi-gia-suc-gia-cam/ngay-18-12-2026-gia-heo-hoi-giam-nhe-tai-cac-tinh-mien-bac-gia-ga-minh-du-tang-tai-tay-nam-bo-trong-khi-mien-trung-va-dong-nam-bo-giu-on-dinh/",
+      "price_type": "range_midpoint",
+      "price_min": 34000,
+      "price_max": 35000
     }
   ]
 }
