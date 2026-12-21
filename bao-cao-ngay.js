@@ -163,7 +163,9 @@ $('#fillD').onclick=function(){fillD(true)};
 var wk=ls('bc_week');if(wk)$('#week').value=wk;
 $('#week').addEventListener('input',function(){ls('bc_week',$('#week').value)});
 $('#date').addEventListener('change',function(){fillD(false)});
-function addr(a){a=(a||'').trim();if(!a)return '';return /nguyên/i.test(a)?a:a+PROV}
+/* Địa chỉ đã có tên tỉnh (vd Vĩnh Phúc) thì không tự thêm ". Thái Nguyên" */
+var TINH=/(nguyên|vĩnh phúc|phú thọ|hà nội|bắc giang|bắc ninh|bắc kạn|tuyên quang|hà giang|lạng sơn|cao bằng|yên bái|lào cai|sơn la|điện biên|lai châu|hòa bình|hải dương|hưng yên|hải phòng|quảng ninh|thái bình|nam định|hà nam|ninh bình|thanh hóa|nghệ an|hà tĩnh)\s*\.?\s*$/i;
+function addr(a){a=(a||'').trim();if(!a)return '';return TINH.test(a)?a:a+PROV}
 function block(rows,plan,note){
   var o=[],k=0;
   rows.forEach(function(r){if(!r.ten.trim())return;k++;
@@ -283,9 +285,9 @@ sr.addEventListener('input',function(){dirty=true;clearTimeout(timer);timer=setT
 
 /* ---- Đồng bộ theo tài khoản: mỗi mục lấy bản mới hơn; danh sách khách và kế hoạch được gộp ---- */
 var dirty=false,busy=false,syncT=null,msgEl=document.createElement('div');
-msgEl.style.cssText='font-size:12px;color:#667085;margin:0 0 8px';msgEl.textContent='Báo cáo ngày · bản 7';
+msgEl.style.cssText='font-size:12px;color:#667085;margin:0 0 8px';msgEl.textContent='Báo cáo ngày · bản 8';
 (function(){var w=sr.querySelector('.wrap');if(w)w.insertBefore(msgEl,w.firstChild)})();
-var VER=' · bản 7';
+var VER=' · bản 8';
 function setMsg(t){msgEl.textContent=t+VER}
 function gate(){return window.farmPriceGate&&window.farmPriceGate.gameRpc}
 function schedSync(){clearTimeout(syncT);syncT=setTimeout(syncNow,2500)}
