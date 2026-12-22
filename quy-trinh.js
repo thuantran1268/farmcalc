@@ -158,15 +158,27 @@
   }
 
   function textOf(t) {
-    var out = [(S.title ? S.title.toUpperCase() : 'QUY TRÌNH CÁM') + (S.heads > 1 ? ' – ' + money(S.heads) + ' con' : '')];
+    var h = S.heads > 1, per = h ? '/con' : '', num = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'], bar = '━━━━━━━━━━━━━━';
+    var out = ['🌾 BÁO GIÁ QUY TRÌNH CÁM'];
+    if (S.title) out.push('📌 ' + S.title);
+    if (h) out.push('🐔 Quy mô: ' + money(S.heads) + ' con');
+    out.push(bar);
+    var save = 0;
     t.rows.forEach(function (r, i) {
-      var l = r.l;
-      out.push((i + 1) + '. ' + [l.brand || l.company, l.code].join(' ') + ' – ' + money(l.kg) + ' kg' + (S.heads > 1 ? '/con' : '') +
-        ' × ' + money(r.net) + ' đ/kg' + (l.policy ? ' (giá ' + money(l.priceKg) + ', CS ' + money(l.policy) + ')' : '') + ' = ' + money(r.perHead) + ' đ' + (S.heads > 1 ? '/con' : ''));
+      var l = r.l, d = Math.min(l.priceKg || 0, l.policy || 0);
+      save += d * (l.kg || 0);
+      out.push((num[i] || (i + 1) + '.') + ' ' + [l.brand || l.company, l.code].join(' ') + (l.description ? ' – ' + l.description : ''));
+      out.push('   💰 ' + money(r.net) + ' đ/kg' + (l.bag ? ' (≈ ' + money(r.net * l.bag) + ' đ/bao ' + l.bag + 'kg)' : ''));
+      if (d > 0) out.push('   🎁 Ưu đãi giảm ' + money(d) + ' đ/kg (giá gốc ' + money(l.priceKg) + ')');
+      if (l.kg) out.push('   📦 Dùng ' + money(l.kg) + ' kg' + per + ' → ' + money(r.perHead) + ' đ' + per);
     });
-    out.push('Tổng: ' + money(t.kgHead) + ' kg' + (S.heads > 1 ? '/con' : '') + ' · ' + money(t.costHead) + ' đ' + (S.heads > 1 ? '/con' : ''));
-    out.push('Giá bình quân cả quy trình: ' + money(t.avg) + ' đ/kg (≈ ' + money(t.bagAvg) + ' đ/bao 25 kg)');
-    if (S.heads > 1) out.push('Cả đàn ' + money(S.heads) + ' con: ' + money(t.kgAll) + ' kg (' + money(t.bags) + ' bao) · ' + money(t.costAll) + ' đ');
+    out.push(bar, '✅ TỔNG QUY TRÌNH');
+    out.push('• Tổng lượng cám: ' + money(t.kgHead) + ' kg' + per);
+    out.push('• Tổng tiền cám: ' + money(t.costHead) + ' đ' + per);
+    out.push('• Giá bình quân: ' + money(t.avg) + ' đ/kg (≈ ' + money(t.bagAvg) + ' đ/bao 25kg)');
+    if (save > 0) out.push('• Tổng ưu đãi: ' + money(save) + ' đ' + per);
+    if (h) out.push('• Cả đàn ' + money(S.heads) + ' con: ' + money(t.kgAll) + ' kg (' + money(t.bags) + ' bao) = ' + money(t.costAll) + ' đ');
+    out.push(bar, 'Anh/chị cần tư vấn thêm hoặc chốt đơn, nhắn em ngay ạ 🙏');
     return out.join('\n');
   }
 
