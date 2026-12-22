@@ -1,8 +1,8 @@
 {
   "source": "GREENFEED",
   "region": "Miền Bắc",
-  "checked_at": "2026-12-21T14:23+07:00",
-  "last_source_date": "2026-12-19",
+  "checked_at": "2026-12-22T14:38+07:00",
+  "last_source_date": "2026-12-21",
   "records": [
     {
       "date": "2026-10-01",
@@ -2473,6 +2473,50 @@
       "price": 34500,
       "source": "GREENFEED",
       "source_url": "https://www.greenfeed.com.vn/thuc-an-chan-nuoi-gia-suc-gia-cam/ngay-19-12-2026-gia-heo-hoi-ghi-nhan-xu-huong-giam-tai-mien-bac-va-dong-nam-bo-gia-ga-ri-giu-on-dinh-tai-mien-bac-trong-khi-gia-ga-mia-ghi-nhan-giam/",
+      "price_type": "range_midpoint",
+      "price_min": 34000,
+      "price_max": 35000
+    },
+    {
+      "date": "2026-12-21",
+      "product": "Gà Mía",
+      "region": "Miền Bắc",
+      "price": 52000,
+      "source": "GREENFEED",
+      "source_url": "https://www.greenfeed.com.vn/thuc-an-chan-nuoi-gia-suc-gia-cam/ngay-21-12-2026-gia-heo-hoi-ghi-nhan-xu-huong-giam-tai-mien-bac-gia-vit-thit-tang-tai-mien-trung-trong-khi-cac-khu-vuc-con-lai-giu-on-dinh/",
+      "price_type": "range_midpoint",
+      "price_min": 50000,
+      "price_max": 54000
+    },
+    {
+      "date": "2026-12-21",
+      "product": "Gà Ri",
+      "region": "Miền Bắc",
+      "price": 51000,
+      "source": "GREENFEED",
+      "source_url": "https://www.greenfeed.com.vn/thuc-an-chan-nuoi-gia-suc-gia-cam/ngay-21-12-2026-gia-heo-hoi-ghi-nhan-xu-huong-giam-tai-mien-bac-gia-vit-thit-tang-tai-mien-trung-trong-khi-cac-khu-vuc-con-lai-giu-on-dinh/",
+      "price_type": "range_midpoint",
+      "price_min": 50000,
+      "price_max": 52000
+    },
+    {
+      "date": "2026-12-21",
+      "product": "Heo hơi",
+      "region": "Miền Bắc",
+      "price": 49500,
+      "source": "GREENFEED",
+      "source_url": "https://www.greenfeed.com.vn/thuc-an-chan-nuoi-gia-suc-gia-cam/ngay-21-12-2026-gia-heo-hoi-ghi-nhan-xu-huong-giam-tai-mien-bac-gia-vit-thit-tang-tai-mien-trung-trong-khi-cac-khu-vuc-con-lai-giu-on-dinh/",
+      "price_type": "reported_average",
+      "price_min": 49000,
+      "price_max": 51500
+    },
+    {
+      "date": "2026-12-21",
+      "product": "Vịt thịt",
+      "region": "Miền Bắc",
+      "price": 34500,
+      "source": "GREENFEED",
+      "source_url": "https://www.greenfeed.com.vn/thuc-an-chan-nuoi-gia-suc-gia-cam/ngay-21-12-2026-gia-heo-hoi-ghi-nhan-xu-huong-giam-tai-mien-bac-gia-vit-thit-tang-tai-mien-trung-trong-khi-cac-khu-vuc-con-lai-giu-on-dinh/",
       "price_type": "range_midpoint",
       "price_min": 34000,
       "price_max": 35000
