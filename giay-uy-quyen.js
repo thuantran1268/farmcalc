@@ -333,7 +333,7 @@
     var good = comps.filter(function (c) { return !c.bad; });
     if (!good.length) return null;
     var main = good.reduce(function (a, b) { return b.area > a.area ? b : a; });
-    var big = Math.max(8, main.area * 0.03), D = Math.max(14, 0.05 * Math.max(w, hh));
+    var big = Math.max(8, main.area * 0.03), D = Math.max(12, 0.03 * Math.max(w, hh));
     var U = [main.x0, main.y0, main.x1, main.y1], keepSet = {}, changed = true;
     keepSet[main.id] = 1;
     function near(c, ex) { return c.x1 >= U[0] - ex && c.x0 <= U[2] + ex && c.y1 >= U[1] - ex && c.y0 <= U[3] + ex; }
@@ -426,6 +426,51 @@
   }
   function btn(text, fn, cls) { return h('button', { type: 'button', class: 'uq-btn ' + (cls || ''), text: text, onclick: fn }); }
 
+  // khung cắt kéo được trên ảnh xem trước; crop = {l,t,r,b} tỉ lệ 0..1, cập nhật trực tiếp
+  function cropBox(im, crop) {
+    var box = h('div', { style: 'position:relative;display:inline-block;line-height:0;touch-action:none;overflow:hidden;max-width:100%' });
+    var fr = h('div', { style: 'position:absolute;border:2px solid #1976d2;box-shadow:0 0 0 999px rgba(0,0,0,.28);cursor:move;touch-action:none' });
+    var hs = ['tl', 'tr', 'bl', 'br'].map(function (k) {
+      var e = h('div', { 'data-h': k, style: 'position:absolute;width:30px;height:30px;background:#1976d2;border:3px solid #fff;border-radius:50%;box-sizing:border-box;touch-action:none;' + (k[0] === 't' ? 'top:-15px;' : 'bottom:-15px;') + (k[1] === 'l' ? 'left:-15px;' : 'right:-15px;') });
+      fr.append(e); return e;
+    });
+    function place() { fr.style.left = crop.l * 100 + '%'; fr.style.top = crop.t * 100 + '%'; fr.style.width = (crop.r - crop.l) * 100 + '%'; fr.style.height = (crop.b - crop.t) * 100 + '%'; }
+    var drag = null, MIN = 0.06;
+    fr.addEventListener('pointerdown', function (e) {
+      e.preventDefault(); e.stopPropagation(); fr.setPointerCapture(e.pointerId);
+      var hk = e.target.getAttribute && e.target.getAttribute('data-h'), r = box.getBoundingClientRect();
+      drag = { hk: hk, x: e.clientX, y: e.clientY, c: { l: crop.l, t: crop.t, r: crop.r, b: crop.b }, w: r.width || 1, h: r.height || 1 };
+    });
+    fr.addEventListener('pointermove', function (e) {
+      if (!drag) return; e.preventDefault();
+      var dx = (e.clientX - drag.x) / drag.w, dy = (e.clientY - drag.y) / drag.h, c = drag.c;
+      function cl(v) { return Math.max(0, Math.min(1, v)); }
+      if (!drag.hk) {
+        var w = c.r - c.l, hh = c.b - c.t, l = Math.max(0, Math.min(1 - w, c.l + dx)), t = Math.max(0, Math.min(1 - hh, c.t + dy));
+        crop.l = l; crop.t = t; crop.r = l + w; crop.b = t + hh;
+      } else {
+        if (drag.hk[1] === 'l') crop.l = Math.min(cl(c.l + dx), c.r - MIN); else crop.r = Math.max(cl(c.r + dx), c.l + MIN);
+        if (drag.hk[0] === 't') crop.t = Math.min(cl(c.t + dy), c.b - MIN); else crop.b = Math.max(cl(c.b + dy), c.t + MIN);
+      }
+      place();
+    });
+    var end = function () { drag = null; };
+    fr.addEventListener('pointerup', end); fr.addEventListener('pointercancel', end);
+    box.append(im, fr); place();
+    return box;
+  }
+  // cắt theo khung rồi bỏ phần trong suốt thừa quanh chữ ký
+  function cropAlpha(cv, crop) {
+    var x0 = Math.round(crop.l * cv.width), y0 = Math.round(crop.t * cv.height), x1 = Math.round(crop.r * cv.width), y1 = Math.round(crop.b * cv.height);
+    var w = x1 - x0, hh = y1 - y0; if (w < 4 || hh < 4) return null;
+    var d = cv.getContext('2d').getImageData(x0, y0, w, hh).data, mnx = w, mny = hh, mxx = -1, mxy = -1;
+    for (var y = 0; y < hh; y++) for (var x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 40) { if (x < mnx) mnx = x; if (x > mxx) mxx = x; if (y < mny) mny = y; if (y > mxy) mxy = y; }
+    if (mxx < 0) return null;
+    var p = 4; mnx = Math.max(0, mnx - p); mny = Math.max(0, mny - p); mxx = Math.min(w - 1, mxx + p); mxy = Math.min(hh - 1, mxy + p);
+    var out = document.createElement('canvas'); out.width = mxx - mnx + 1; out.height = mxy - mny + 1;
+    out.getContext('2d').drawImage(cv, x0 + mnx, y0 + mny, out.width, out.height, 0, 0, out.width, out.height);
+    return out;
+  }
   // Bước 1: lấy ảnh -> tách nền
   function photoFlow() {
     var inp = h('input', { type: 'file', accept: 'image/*', style: 'display:none' });
@@ -434,22 +479,28 @@
       var f = inp.files && inp.files[0]; inp.remove(); if (!f) return;
       fileToCanvas(f, function (src) {
         var keep = document.createElement('canvas'); keep.width = src.width; keep.height = src.height; keep.getContext('2d').drawImage(src, 0, 0);
-        var prev = h('div', { class: 'uq-checker' }), strength = 0.5, res = null;
+        var prev = h('div', { class: 'uq-checker' }), strength = 0.5, res = null, crop = { l: 0, t: 0, r: 1, b: 1 };
         var slider = h('input', { type: 'range', min: '0', max: '100', value: '50' });
         var msg = h('p', { class: 'uq-note' });
         function run1() {
           var c = document.createElement('canvas'); c.width = keep.width; c.height = keep.height; c.getContext('2d').drawImage(keep, 0, 0);
-          res = removeBg(c, strength);
+          res = removeBg(c, strength); crop = { l: 0, t: 0, r: 1, b: 1 };
           prev.replaceChildren();
           if (!res) { msg.textContent = 'Không thấy nét chữ ký. Hãy kéo thanh “Đậm / nhạt” sang phải hoặc chụp lại rõ hơn (ký bút đậm trên giấy trắng).'; return; }
-          msg.textContent = 'Nền đã được tách. Kéo thanh nếu nét bị mất hoặc còn bóng nền.';
-          var im = new Image(); im.src = res.toDataURL('image/png'); im.alt = 'Chữ ký đã tách nền'; prev.append(im);
+          msg.textContent = 'Nền đã được tách. Kéo khung xanh để chỉ lấy đúng phần chữ ký (kéo góc để thu nhỏ, kéo giữa để di chuyển). Kéo thanh nếu nét bị mất hoặc còn bóng nền.';
+          var im = new Image(); im.src = res.toDataURL('image/png'); im.alt = 'Chữ ký đã tách nền'; im.draggable = false;
+          prev.append(cropBox(im, crop));
         }
         slider.oninput = function () { strength = slider.value / 100; run1(); };
         run1();
         var m = modal('Tách nền chữ ký', h('div', null, prev, h('label', { class: 'uq-lab' }, 'Nét đậm / nhạt', slider), msg), [
           btn('Hủy', function () { m.close(); }),
-          btn('Dùng chữ ký này', function () { if (!res) return; m.close(); setSig(res.toDataURL('image/png'), res.width, res.height); }, 'pri')
+          btn('Dùng chữ ký này', function () {
+            if (!res) return;
+            var out = cropAlpha(res, crop);
+            if (!out) { toast('Khung đang trống, hãy kéo khung ôm lấy chữ ký'); return; }
+            m.close(); setSig(out.toDataURL('image/png'), out.width, out.height);
+          }, 'pri')
         ]);
       });
     };
@@ -539,7 +590,7 @@
     var sheet, probe, H, fr = null, box = null, rootR;
     try {
       sheet = buildSheet();
-      probe = h('div', { style: 'position:fixed;left:-9999px;top:0' }, buildSheet()); document.body.append(probe);
+      probe = h('div', { style: 'all:initial;display:block;position:fixed;left:-9999px;top:0;width:816px' }, buildSheet()); document.body.append(probe);
       H = Math.max(1056, probe.firstChild.offsetHeight);
       rootR = probe.firstChild.getBoundingClientRect(); fr = probe.querySelector('[data-k="_sig"]');
       if (fr) { var r = fr.getBoundingClientRect(); box = { cx: r.left - rootR.left + r.width / 2, cy: r.top - rootR.top + r.height / 2 }; }
