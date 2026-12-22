@@ -319,13 +319,15 @@
         var q = stack.pop(), qx = q % w, qy = (q - qx) / w;
         c.area++; c.pix.push(q);
         if (qx < c.x0) c.x0 = qx; if (qx > c.x1) c.x1 = qx; if (qy < c.y0) c.y0 = qy; if (qy > c.y1) c.y1 = qy;
-        if (!c.bad && thick(qx, qy)) c.bad = true;
+        if (!c.thick && thick(qx, qy)) c.thick = true;
         for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
           var nx = qx + dx, ny = qy + dy; if (nx < 0 || ny < 0 || nx >= w || ny >= hh) continue;
           var nk = ny * w + nx; if (M[nk] && !L[nk]) { L[nk] = c.id; stack.push(nk); }
         }
       }
       var bw = c.x1 - c.x0 + 1, bh = c.y1 - c.y0 + 1;
+      // mảng đặc (mép giấy, bóng): vừa có vùng dày vừa lấp đầy khung bao; nét bút to thì khung bao còn rất thưa
+      if (c.thick && c.area / (bw * bh) > 0.4) c.bad = true;
       if ((bw > 0.6 * w && bh < 0.06 * hh) || (bh > 0.6 * hh && bw < 0.06 * w)) c.bad = true; // đường thẳng dài
     }
     var good = comps.filter(function (c) { return !c.bad; });
@@ -480,8 +482,11 @@
         var prev = h('div', { class: 'uq-checker' }), strength = 0.5, res = null, crop = { l: 0, t: 0, r: 1, b: 1 };
         var slider = h('input', { type: 'range', min: '0', max: '100', value: '50' });
         var msg = h('p', { class: 'uq-note' });
+        var turns = 0;
         function run1() {
-          var c = document.createElement('canvas'); c.width = keep.width; c.height = keep.height; c.getContext('2d').drawImage(keep, 0, 0);
+          var q = turns & 3, c = document.createElement('canvas'), sw = q & 1;
+          c.width = sw ? keep.height : keep.width; c.height = sw ? keep.width : keep.height;
+          var cx = c.getContext('2d'); cx.translate(c.width / 2, c.height / 2); cx.rotate(q * Math.PI / 2); cx.drawImage(keep, -keep.width / 2, -keep.height / 2);
           res = removeBg(c, strength); crop = { l: 0, t: 0, r: 1, b: 1 };
           prev.replaceChildren();
           if (!res) { msg.textContent = 'Không thấy nét chữ ký. Hãy kéo thanh “Đậm / nhạt” sang phải hoặc chụp lại rõ hơn (ký bút đậm trên giấy trắng).'; return; }
@@ -490,8 +495,10 @@
           prev.append(cropBox(im, crop));
         }
         slider.oninput = function () { strength = slider.value / 100; run1(); };
+        var rotRow = h('div', { style: 'display:flex;gap:8px;margin:8px 0' },
+          btn('↺ Xoay trái', function () { turns += 3; run1(); }), btn('↻ Xoay phải', function () { turns += 1; run1(); }));
         run1();
-        var m = modal('Tách nền chữ ký', h('div', null, prev, h('label', { class: 'uq-lab' }, 'Nét đậm / nhạt', slider), msg), [
+        var m = modal('Tách nền chữ ký', h('div', null, prev, rotRow, h('label', { class: 'uq-lab' }, 'Nét đậm / nhạt', slider), msg), [
           btn('Hủy', function () { m.close(); }),
           btn('Dùng chữ ký này', function () {
             if (!res) return;
