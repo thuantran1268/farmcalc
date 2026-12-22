@@ -177,8 +177,7 @@
     sheet.append(P('uq-l115 uq-a3', ['- Chịu trách nhiệm pháp lý về các công việc được ủy quyền trong suốt thời gian được ủy quyền hoặc đến khi có Ủy quyền khác thay thế.']));
     sheet.append(head('3.', 'uq-hn uq-hn3', 'Thời hạn ủy quyền'));
     sheet.append(P('uq-l115 uq-a3', ['- Giấy ủy quyền này có hiệu lưc trong vòng 01 ngày, kể từ ngày ', bl('date', DOTS.dateFrom, dv ? dmy(dv) : ''), ' Trường hợp Giấy ủy quyền này đang có hiệu lực nhưng Bên Được Ủy Quyền có sự thay đổi về : họ tên người lái xe, biển số xe,.. thì Bên Ủy Quyền sẽ bổ sung Giấy Ủy Quyền khác cho phù hợp.']));
-    sheet.append(h('p', { class: 'uq-signtitle', text: 'Bên ủy quyền' }));
-    sheet.append(sigNode());
+    sheet.append(h('div', { class: 'uq-signblk' }, h('p', { class: 'uq-signtitle', text: 'Bên ủy quyền' }), sigNode()));
     return sheet;
   }
 
@@ -221,10 +220,8 @@
     sheet.append(P('uq-l115 uq-a3', ['- Chịu trách nhiệm pháp lý về các công việc được ủy quyền trong suốt thời gian được ủy quyền hoặc khi có Ủy quyền khác thay thế.']));
     sheet.append(head('3.', 'uq-hn uq-hn3', 'Thời hạn ủy quyền'));
     sheet.append(P('uq-l115 uq-a3 uq-pre', ['- Giấy ủy quyền này có hiệu lưc trong vòng 01  ngày, kể từ ngày ', bl('date', DK.dateFrom, dv ? dmy(dv) : ''), ' Trường hợp Giấy ủy quyền này đang có hiệu lực nhưng Bên Được Ủy Quyền có sự thay đổi về : họ tên người lái xe, biển số xe,.. thì Bên Ủy Quyền sẽ bổ sung Giấy Ủy Quyền khác cho phù hợp.']));
-    sheet.append(h('p', { class: 'uq-signtitle', text: 'Bên ủy quyền' }));
-    sheet.append(sigNode());
     var sn = val('sigName') || val('name'), nm = h('span', { class: 'uq-b' + (sn ? ' on' : ''), 'data-k': 'sigName' }); nm.textContent = sn || DK.sig;
-    sheet.append(h('p', { class: 'uq-signname', style: 'font-size:16px' }, nm));
+    sheet.append(h('div', { class: 'uq-signblk' }, h('p', { class: 'uq-signtitle', text: 'Bên ủy quyền' }), sigNode(), h('p', { class: 'uq-signname', style: 'font-size:16px' }, nm)));
     return sheet;
   }
 
@@ -244,6 +241,7 @@
     '.uq-km{font-size:13.333px;padding-bottom:36px}.uq-km .uq-title{font-size:21.33px}.uq-km .uq-h b{font-size:13.333px}.uq-km .uq-h .uq-n1{font-size:13.333px}.uq-km .uq-n{font-size:13.333px;font-weight:700;width:29px}',
     '.uq-km .uq-big{font-size:14.667px}.uq-km .uq-prod{margin-left:48px}.uq-km .uq-tabs{display:inline-block;min-width:287px}',
     '.uq-sheet.uq-km .uq-hn1{margin-bottom:0}.uq-sheet.uq-km .uq-hn2,.uq-sheet.uq-km .uq-hn3{margin-bottom:2px}.uq-km .uq-signtitle{margin-left:384px;margin-top:6px}.uq-km .uq-sigframe{margin:2px 0 0 405px;height:58px}.uq-km .uq-signname{margin:6px 0 0 373px}',
+    '.uq-sheet .uq-signblk{width:300px;margin:4px 0 0 325px;text-align:center}.uq-sheet.uq-km .uq-signblk{margin:6px 0 0 281px}.uq-sheet .uq-signblk .uq-signtitle{margin:0}.uq-sheet .uq-signblk .uq-sigframe{margin:2px auto 0;overflow:hidden}.uq-sheet .uq-signblk .uq-signname{margin:6px 0 0}.uq-sigedit{overflow:hidden}',
     '.uq-sigframe{position:relative;width:200px;height:62px;margin:0 0 0 453px}.uq-sigedit{margin:0;border:2px dashed #df2637;background:#fff}'
   ].join('');
   var UI_CSS = [
@@ -538,12 +536,15 @@
   function editSig() {
     if (!sig) { toast('Chưa có chữ ký'); return; }
     var K = 1.3, s = { x: sig.x, y: sig.y, scale: sig.scale, rot: sig.rot };
-    var stage = h('div', { class: 'uq-stage' }, h('div', { class: 'uq-sigframe uq-sigedit', style: 'width:' + FW * K + 'px;height:' + FH * K + 'px' }));
-    var fr = stage.firstChild, im = null;
+    var dim = 'width:' + FW * K + 'px;height:' + FH * K + 'px;grid-area:1/1;';
+    var ghost = h('div', { class: 'uq-sigframe', style: dim + 'margin:0;opacity:.22;pointer-events:none;background:none' });
+    var stage = h('div', { class: 'uq-stage' }, ghost, h('div', { class: 'uq-sigframe uq-sigedit', style: dim }));
+    var fr = stage.lastChild, im = null, gim = null;
     function paint() {
-      if (im) im.remove();
-      im = sigImg({ src: sig.src, w: sig.w, h: sig.h, x: s.x, y: s.y, scale: s.scale, rot: s.rot }, K);
-      fr.append(im);
+      if (im) im.remove(); if (gim) gim.remove();
+      var cfg = { src: sig.src, w: sig.w, h: sig.h, x: s.x, y: s.y, scale: s.scale, rot: s.rot };
+      im = sigImg(cfg, K); fr.append(im);
+      gim = sigImg(cfg, K); ghost.append(gim);
     }
     var pts = {}, st = null;
     stage.addEventListener('pointerdown', function (e) {
@@ -574,7 +575,7 @@
     ro.oninput = function () { s.rot = Number(ro.value); syncLabels(); paint(); };
     syncLabels(); paint();
     var m = modal('Chỉnh chữ ký', h('div', null,
-      h('p', { class: 'uq-note', text: 'Kéo chữ ký bằng 1 ngón để di chuyển. Dùng 2 ngón để phóng to / xoay. Khung nét đứt là ô ký trên giấy.' }), stage,
+      h('p', { class: 'uq-note', text: 'Kéo chữ ký bằng 1 ngón để di chuyển. Dùng 2 ngón để phóng to / xoay. Khung nét đứt là ô ký trên giấy: chỉ phần chữ ký nằm trong khung mới được giữ (phần mờ bên ngoài sẽ bị cắt).' }), stage,
       h('label', { class: 'uq-lab' }, 'Kích cỡ ', l1, sc), h('label', { class: 'uq-lab' }, 'Xoay ', l2, ro)), [
       btn('Đặt lại', function () { s.x = 0; s.y = 0; s.scale = 1; s.rot = 0; sc.value = 100; ro.value = 0; syncLabels(); paint(); }),
       btn('Xong', function () { sig.x = s.x; sig.y = s.y; sig.scale = s.scale; sig.rot = s.rot; saveSig(); m.close(); redraw(); }, 'pri')
@@ -593,7 +594,7 @@
       probe = h('div', { style: 'all:initial;display:block;position:fixed;left:-9999px;top:0;width:816px' }, buildSheet()); document.body.append(probe);
       H = Math.max(1056, probe.firstChild.offsetHeight);
       rootR = probe.firstChild.getBoundingClientRect(); fr = probe.querySelector('[data-k="_sig"]');
-      if (fr) { var r = fr.getBoundingClientRect(); box = { cx: r.left - rootR.left + r.width / 2, cy: r.top - rootR.top + r.height / 2 }; }
+      if (fr) { var r = fr.getBoundingClientRect(); box = { cx: r.left - rootR.left + r.width / 2, cy: r.top - rootR.top + r.height / 2, w: r.width, h: r.height }; }
       probe.remove();
     } finally { sig = sigHold; }
     var wrap = h('div', { xmlns: 'http://www.w3.org/1999/xhtml' }, sheet);
@@ -607,7 +608,8 @@
       var si = new Image();
       si.onload = function () {
         var b = baseSize(sigHold), k = 2; // canvas gấp đôi kích thước giấy
-        g.save(); g.translate((box.cx + sigHold.x) * k, (box.cy + sigHold.y) * k); g.rotate(sigHold.rot * Math.PI / 180);
+        g.save(); g.beginPath(); g.rect((box.cx - box.w / 2) * k, (box.cy - box.h / 2) * k, box.w * k, box.h * k); g.clip();
+        g.translate((box.cx + sigHold.x) * k, (box.cy + sigHold.y) * k); g.rotate(sigHold.rot * Math.PI / 180);
         g.drawImage(si, -b.w * sigHold.scale * k / 2, -b.h * sigHold.scale * k / 2, b.w * sigHold.scale * k, b.h * sigHold.scale * k); g.restore();
         cb(null, c);
       };
