@@ -797,7 +797,7 @@
     });
     wrap.append(holder);
 
-    wrap.append(h('div', { class: 'uq-card' }, h('h3', { text: 'Chữ ký & xuất ảnh' }),
+    wrap.append(h('div', { class: 'uq-card' }, h('h3', null, 'Chữ ký & xuất ảnh ', h('small', { style: 'font-weight:400;color:#888;font-size:12px', text: 'bản 12' })),
       h('div', { class: 'uq-row' }, btn('✍️ Chữ ký', sigMenu), btn('📤 Gửi ảnh (Zalo…)', function () { exportImage(true); }, 'pri'), btn('⬇ Tải ảnh', function () { exportImage(false); }))));
 
     // danh sách đã lưu: ở cuối trang, mở gần nhất nằm trên
