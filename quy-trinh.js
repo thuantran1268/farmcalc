@@ -48,6 +48,11 @@
       t.rows.push(r); t.kgHead += kgHead; t.costHead += r.perHead; t.kgAll += kgAll; t.costAll += r.costAll; t.bags += bags;
     });
     t.avg = t.kgHead ? t.costHead / t.kgHead : 0;
+    var listSum = 0, polSum = 0;
+    S.lines.forEach(function (l) { listSum += (l.priceKg || 0) * (l.kg || 0); polSum += Math.min(l.priceKg || 0, l.policy || 0) * (l.kg || 0); });
+    t.listAvg = t.kgHead ? listSum / t.kgHead : 0;
+    t.polAvg = t.kgHead ? polSum / t.kgHead : 0;
+    t.bagAvg = t.avg * 25;
     return t;
   }
 
@@ -133,9 +138,12 @@
 
     var sum = el('div', 'plan-sum');
     var line = function (a, b, strong) { var d = el('div', 'plan-sl' + (strong ? ' big' : '')); d.append(el('span', null, a), el('b', null, b)); return d; };
-    sum.append(line(S.heads > 1 ? 'Cám / con' : 'Tổng cám', money(t.kgHead) + ' kg'),
-      line('Giá bình quân', money(t.avg) + ' đ/kg'),
-      line(S.heads > 1 ? 'Tiền cám / con' : 'Tổng tiền cám', money(t.costHead) + ' đ', true));
+    [line(S.heads > 1 ? 'Cám / con' : 'Tổng cám', money(t.kgHead) + ' kg'),
+      line('Giá bình quân cả quy trình', money(t.avg) + ' đ/kg', true),
+      line('Quy ra 1 bao 25 kg', money(t.bagAvg) + ' đ'),
+      t.polAvg > 0 ? line('Giá niêm yết bình quân', money(t.listAvg) + ' đ/kg') : null,
+      t.polAvg > 0 ? line('Chính sách bình quân', '− ' + money(t.polAvg) + ' đ/kg') : null,
+      line(S.heads > 1 ? 'Tiền cám / con' : 'Tổng tiền cám', money(t.costHead) + ' đ', true)].forEach(function (d) { if (d) sum.append(d); });
     if (S.heads > 1) sum.append(line('Cả đàn ' + money(S.heads) + ' con', money(t.kgAll) + ' kg · ' + money(t.bags) + ' bao'), line('Tổng tiền cả đàn', money(t.costAll) + ' đ', true));
     var acts = el('div', 'plan-acts');
     var cp = el('button', 'plan-btn pri', 'Chép gửi Zalo'); cp.type = 'button';
@@ -156,7 +164,8 @@
       out.push((i + 1) + '. ' + [l.brand || l.company, l.code].join(' ') + ' – ' + money(l.kg) + ' kg' + (S.heads > 1 ? '/con' : '') +
         ' × ' + money(r.net) + ' đ/kg' + (l.policy ? ' (giá ' + money(l.priceKg) + ', CS ' + money(l.policy) + ')' : '') + ' = ' + money(r.perHead) + ' đ' + (S.heads > 1 ? '/con' : ''));
     });
-    out.push('Tổng: ' + money(t.kgHead) + ' kg' + (S.heads > 1 ? '/con' : '') + ' · ' + money(t.costHead) + ' đ' + (S.heads > 1 ? '/con' : '') + ' · bình quân ' + money(t.avg) + ' đ/kg');
+    out.push('Tổng: ' + money(t.kgHead) + ' kg' + (S.heads > 1 ? '/con' : '') + ' · ' + money(t.costHead) + ' đ' + (S.heads > 1 ? '/con' : ''));
+    out.push('Giá bình quân cả quy trình: ' + money(t.avg) + ' đ/kg (≈ ' + money(t.bagAvg) + ' đ/bao 25 kg)');
     if (S.heads > 1) out.push('Cả đàn ' + money(S.heads) + ' con: ' + money(t.kgAll) + ' kg (' + money(t.bags) + ' bao) · ' + money(t.costAll) + ' đ');
     return out.join('\n');
   }
