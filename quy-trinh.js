@@ -163,20 +163,18 @@
     if (S.title) out.push('📌 ' + S.title);
     if (h) out.push('🐔 Quy mô: ' + money(S.heads) + ' con');
     out.push(bar);
-    var save = 0;
+    var bagsTot = 0;
     t.rows.forEach(function (r, i) {
-      var l = r.l, d = Math.min(l.priceKg || 0, l.policy || 0);
-      save += d * (l.kg || 0);
+      var l = r.l, nb = l.bag ? (l.kg || 0) / l.bag : 0, nbTxt = String(Math.round(nb * 10) / 10).replace('.', ',');
+      bagsTot += nb;
       out.push((num[i] || (i + 1) + '.') + ' ' + [l.brand || l.company, l.code].join(' ') + (l.description ? ' – ' + l.description : ''));
-      out.push('   💰 ' + money(r.net) + ' đ/kg' + (l.bag ? ' (≈ ' + money(r.net * l.bag) + ' đ/bao ' + l.bag + 'kg)' : ''));
-      if (d > 0) out.push('   🎁 Ưu đãi giảm ' + money(d) + ' đ/kg (giá gốc ' + money(l.priceKg) + ')');
-      if (l.kg) out.push('   📦 Dùng ' + money(l.kg) + ' kg' + per + ' → ' + money(r.perHead) + ' đ' + per);
+      if (l.bag) out.push('   💰 ' + money(r.net * l.bag) + ' đ/bao ' + l.bag + 'kg × ' + nbTxt + ' bao = ' + money(r.perHead) + ' đ' + per);
+      else out.push('   💰 ' + money(r.net) + ' đ/kg × ' + money(l.kg) + ' kg = ' + money(r.perHead) + ' đ' + per);
     });
     out.push(bar, '✅ TỔNG QUY TRÌNH');
-    out.push('• Tổng lượng cám: ' + money(t.kgHead) + ' kg' + per);
+    out.push('• Tổng lượng: ' + String(Math.round(bagsTot * 10) / 10).replace('.', ',') + ' bao (' + money(t.kgHead) + ' kg)' + per);
     out.push('• Tổng tiền cám: ' + money(t.costHead) + ' đ' + per);
-    out.push('• Giá bình quân: ' + money(t.avg) + ' đ/kg (≈ ' + money(t.bagAvg) + ' đ/bao 25kg)');
-    if (save > 0) out.push('• Tổng ưu đãi: ' + money(save) + ' đ' + per);
+    out.push('• Giá trung bình: ' + money(t.avg) + ' đ/kg (≈ ' + money(t.bagAvg) + ' đ/bao 25kg)');
     if (h) out.push('• Cả đàn ' + money(S.heads) + ' con: ' + money(t.kgAll) + ' kg (' + money(t.bags) + ' bao) = ' + money(t.costAll) + ' đ');
     out.push(bar, 'Anh/chị cần tư vấn thêm hoặc chốt đơn, nhắn em ngay ạ 🙏');
     return out.join('\n');
