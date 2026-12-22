@@ -267,10 +267,10 @@
   // Tìm các đường kẻ ô (dài, mảnh, nhạt hơn nét ký). Nét ký đậm giao với đường kẻ vẫn được giữ.
   function gridMask(N, w, hh, hi) {
     var G = new Uint8Array(w * hh), F = new Uint8Array(w * hh);
-    var FAINT = 0.36; // đậm hơn mức này (n nhỏ hơn) = nét ký thật, không coi là đường kẻ
+    var FAINT = 0.30; // đậm hơn mức này (n nhỏ hơn) = nét ký thật, không coi là đường kẻ
     for (var k = 0; k < F.length; k++) F[k] = (N[k] < hi && N[k] > FAINT) ? 1 : 0;
     function pass(A, B, idx, thr) {
-      var vis = new Uint8Array(w * hh), GAP = 10;
+      var vis = new Uint8Array(w * hh), GAP = Math.max(12, Math.round(0.025 * Math.max(w, hh)));
       for (var b = 0; b < B; b++) for (var a = 0; a < A; a++) {
         if (!F[idx(a, b)] || vis[idx(a, b)]) continue;
         var starts = false;
@@ -299,6 +299,61 @@
     pass(w, hh, function (a, b) { return b * w + a; }, Math.max(40, 0.14 * w));
     pass(hh, w, function (a, b) { return a * w + b; }, Math.max(40, 0.14 * hh));
     return G;
+  }
+  // Chọn các mảng nét thuộc chữ ký; xóa phần còn lại (đặt alpha = 0). Trả [minX,minY,maxX,maxY] hoặc null.
+  function pickSignature(d, w, hh) {
+    var n = w * hh, M = new Uint8Array(n), k;
+    for (k = 0; k < n; k++) M[k] = d[k * 4 + 3] > 64 ? 1 : 0;
+    // vùng "dày": hình vuông (2R+1) toàn nét -> mảng đen to chứ không phải nét bút
+    var R = Math.max(5, Math.round(Math.min(w, hh) * 0.009)), W1 = w + 1, I = new Int32Array(W1 * (hh + 1)), x, y;
+    for (y = 0; y < hh; y++) { var row = 0; for (x = 0; x < w; x++) { row += M[y * w + x]; I[(y + 1) * W1 + x + 1] = I[y * W1 + x + 1] + row; } }
+    function thick(x, y) {
+      var x0 = x - R, y0 = y - R, x1 = x + R + 1, y1 = y + R + 1;
+      if (x0 < 0 || y0 < 0 || x1 > w || y1 > hh) return false;
+      return I[y1 * W1 + x1] - I[y0 * W1 + x1] - I[y1 * W1 + x0] + I[y0 * W1 + x0] === (2 * R + 1) * (2 * R + 1);
+    }
+    var L = new Int32Array(n), comps = [], stack = [], c;
+    for (y = 0; y < hh; y++) for (x = 0; x < w; x++) {
+      k = y * w + x; if (!M[k] || L[k]) continue;
+      c = { id: comps.length + 1, area: 0, x0: x, y0: y, x1: x, y1: y, bad: false, pix: [] };
+      comps.push(c); L[k] = c.id; stack.push(k);
+      while (stack.length) {
+        var q = stack.pop(), qx = q % w, qy = (q - qx) / w;
+        c.area++; c.pix.push(q);
+        if (qx < c.x0) c.x0 = qx; if (qx > c.x1) c.x1 = qx; if (qy < c.y0) c.y0 = qy; if (qy > c.y1) c.y1 = qy;
+        if (!c.bad && thick(qx, qy)) c.bad = true;
+        for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+          var nx = qx + dx, ny = qy + dy; if (nx < 0 || ny < 0 || nx >= w || ny >= hh) continue;
+          var nk = ny * w + nx; if (M[nk] && !L[nk]) { L[nk] = c.id; stack.push(nk); }
+        }
+      }
+      var bw = c.x1 - c.x0 + 1, bh = c.y1 - c.y0 + 1;
+      if ((bw > 0.6 * w && bh < 0.06 * hh) || (bh > 0.6 * hh && bw < 0.06 * w)) c.bad = true; // đường thẳng dài
+    }
+    var good = comps.filter(function (c) { return !c.bad; });
+    if (!good.length) return null;
+    var main = good.reduce(function (a, b) { return b.area > a.area ? b : a; });
+    var big = Math.max(8, main.area * 0.03), D = Math.max(14, 0.05 * Math.max(w, hh));
+    var U = [main.x0, main.y0, main.x1, main.y1], keepSet = {}, changed = true;
+    keepSet[main.id] = 1;
+    function near(c, ex) { return c.x1 >= U[0] - ex && c.x0 <= U[2] + ex && c.y1 >= U[1] - ex && c.y0 <= U[3] + ex; }
+    while (changed) {
+      changed = false;
+      good.forEach(function (c) {
+        if (keepSet[c.id] || c.area < big || !near(c, D)) return;
+        keepSet[c.id] = 1; changed = true; U = [Math.min(U[0], c.x0), Math.min(U[1], c.y0), Math.max(U[2], c.x1), Math.max(U[3], c.y1)];
+      });
+    }
+    // mảng nhỏ (chấm, dấu) chỉ giữ khi sát một mảng chữ ký lớn
+    var bigs = good.filter(function (c) { return keepSet[c.id]; });
+    good.forEach(function (c) {
+      if (keepSet[c.id] || c.area >= big) return;
+      for (var i = 0; i < bigs.length; i++) { var b = bigs[i], e = 10; if (c.x1 >= b.x0 - e && c.x0 <= b.x1 + e && c.y1 >= b.y0 - e && c.y0 <= b.y1 + e) { keepSet[c.id] = 2; return; } }
+    });
+    comps.forEach(function (c) { if (keepSet[c.id]) return; for (var i = 0; i < c.pix.length; i++) d[c.pix[i] * 4 + 3] = 0; });
+    // xóa luôn viền mờ (alpha thấp) nằm ngoài các mảng được giữ
+    for (k = 0; k < n; k++) { if (d[k * 4 + 3] && !(L[k] && keepSet[L[k]])) { var x2 = k % w, y2 = (k - x2) / w; if (x2 < U[0] - 4 || x2 > U[2] + 4 || y2 < U[1] - 4 || y2 > U[3] + 4) d[k * 4 + 3] = 0; } }
+    return U;
   }
   function removeBg(srcCanvas, strength) {
     var w = srcCanvas.width, hh = srcCanvas.height;
@@ -339,8 +394,11 @@
       }
       d[i + 3] = Math.round(a * 255);
     }
+    // giữ lại đúng phần chữ ký: bỏ mảng đen to (mép giấy, bóng), đường thẳng dài, vết bẩn lẻ loi
+    var keep = pickSignature(d, w, hh);
+    if (!keep) { ctx.putImageData(img, 0, 0); return null; }
+    minX = keep[0]; minY = keep[1]; maxX = keep[2]; maxY = keep[3];
     ctx.putImageData(img, 0, 0);
-    if (maxX <= minX || maxY <= minY) return null;
     var p = 6; minX = Math.max(0, minX - p); minY = Math.max(0, minY - p); maxX = Math.min(w - 1, maxX + p); maxY = Math.min(hh - 1, maxY + p);
     var out = document.createElement('canvas'); out.width = maxX - minX + 1; out.height = maxY - minY + 1;
     out.getContext('2d').drawImage(srcCanvas, minX, minY, out.width, out.height, 0, 0, out.width, out.height);
@@ -476,8 +534,17 @@
 
   /* ---------- xuất ảnh ---------- */
   function exportCanvas(cb) {
-    var sheet = buildSheet(); // không có lớp .uq-edit nên sạch như bản gửi công ty
-    var probe = h('div', { style: 'position:fixed;left:-9999px;top:0' }, buildSheet()); document.body.append(probe); var H = Math.max(1056, probe.firstChild.offsetHeight); probe.remove();
+    // Chữ ký chụp ảnh khá lớn nên không nhúng vào SVG (iPhone hay bỏ mất); vẽ thẳng lên canvas sau cùng.
+    var sigHold = sig; sig = null;
+    var sheet, probe, H, fr = null, box = null, rootR;
+    try {
+      sheet = buildSheet();
+      probe = h('div', { style: 'position:fixed;left:-9999px;top:0' }, buildSheet()); document.body.append(probe);
+      H = Math.max(1056, probe.firstChild.offsetHeight);
+      rootR = probe.firstChild.getBoundingClientRect(); fr = probe.querySelector('[data-k="_sig"]');
+      if (fr) { var r = fr.getBoundingClientRect(); box = { cx: r.left - rootR.left + r.width / 2, cy: r.top - rootR.top + r.height / 2 }; }
+      probe.remove();
+    } finally { sig = sigHold; }
     var wrap = h('div', { xmlns: 'http://www.w3.org/1999/xhtml' }, sheet);
     var xml = new XMLSerializer().serializeToString(wrap);
     var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="816" height="' + H + '"><foreignObject x="0" y="0" width="816" height="' + H + '"><style>' + SHEET_CSS.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</style>' + xml + '</foreignObject></svg>';
@@ -485,7 +552,16 @@
     img.onload = function () {
       var c = document.createElement('canvas'); c.width = 1632; c.height = H * 2;
       var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
-      cb(null, c);
+      if (!sigHold || !box) { cb(null, c); return; }
+      var si = new Image();
+      si.onload = function () {
+        var b = baseSize(sigHold), k = 2; // canvas gấp đôi kích thước giấy
+        g.save(); g.translate((box.cx + sigHold.x) * k, (box.cy + sigHold.y) * k); g.rotate(sigHold.rot * Math.PI / 180);
+        g.drawImage(si, -b.w * sigHold.scale * k / 2, -b.h * sigHold.scale * k / 2, b.w * sigHold.scale * k, b.h * sigHold.scale * k); g.restore();
+        cb(null, c);
+      };
+      si.onerror = function () { cb(null, c); };
+      si.src = sigHold.src;
     };
     img.onerror = function () { cb(new Error('render')); };
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
