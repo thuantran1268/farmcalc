@@ -131,7 +131,7 @@
   function P(cls, parts) { var p = h('p', { class: cls || '' }); (parts || []).forEach(function (x) { p.append(x && x.nodeType ? x : document.createTextNode(x)); }); return p; }
   function B(x) { var b = h('b'); b.append(x && x.nodeType ? x : document.createTextNode(x)); return b; }
   function head(num, cls, text) { return h('p', { class: 'uq-h ' + cls }, h('span', { class: 'uq-n', text: num }), h('b', { text: text })); }
-  function sigNode() { var fr = h('div', { class: 'uq-sigframe', 'data-k': '_sig' }); if (sig) fr.append(sigImg(sig, 1)); return fr; }
+  function sigNode() { var fr = h('div', { class: 'uq-sigframe', 'data-k': '_sig' }); if (exportMark) fr.style.background = '#ff00ff'; if (sig) fr.append(sigImg(sig, 1)); return fr; }
   function baseSize(s) { var r = Math.min(160 / s.w, 56 / s.h); return { w: s.w * r, h: s.h * r }; }
   function sigImg(s, k) {
     var b = baseSize(s), im = h('img', { src: s.src, alt: 'Chữ ký', draggable: 'false' });
@@ -592,39 +592,61 @@
 
 
   /* ---------- xuất ảnh ---------- */
+  var exportMark = false;
   function exportCanvas(cb) {
-    // Chữ ký chụp ảnh khá lớn nên không nhúng vào SVG (iPhone hay bỏ mất); vẽ thẳng lên canvas sau cùng.
-    var sigHold = sig; sig = null;
-    var sheet, probe, H, fr = null, box = null, rootR;
+    // Layout trong ảnh SVG khác layout trên màn hình (font, xuống dòng) nên không đo trước được vị trí ô ký.
+    // Cách làm: tô ô ký bằng màu hồng đặc, vẽ tờ giấy, rồi dò ngay trên ảnh đã vẽ để tìm đúng ô đó và đặt chữ ký vào.
+    var sigHold = sig, sheet, probe, H;
+    sig = null; exportMark = !!sigHold;
     try {
       sheet = buildSheet();
       probe = h('div', { style: 'all:initial;display:block;position:fixed;left:-9999px;top:0;width:816px' }, buildSheet()); document.body.append(probe);
-      H = Math.max(1056, probe.firstChild.offsetHeight);
-      rootR = probe.firstChild.getBoundingClientRect(); fr = probe.querySelector('[data-k="_sig"]');
-      if (fr) { var r = fr.getBoundingClientRect(); box = { cx: r.left - rootR.left + r.width / 2, cy: r.top - rootR.top + r.height / 2, w: r.width, h: r.height }; }
-      probe.remove();
-    } finally { sig = sigHold; }
+      H = Math.max(1056, probe.firstChild.offsetHeight); probe.remove();
+    } finally { sig = sigHold; exportMark = false; }
+    var HS = Math.round(H * 1.35); // dư chỗ phòng khi font khác làm tờ giấy dài hơn; sẽ cắt phần trắng thừa sau
     var wrap = h('div', { xmlns: 'http://www.w3.org/1999/xhtml' }, sheet);
     var xml = new XMLSerializer().serializeToString(wrap);
-    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="816" height="' + H + '"><foreignObject x="0" y="0" width="816" height="' + H + '"><style>' + SHEET_CSS.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</style>' + xml + '</foreignObject></svg>';
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="816" height="' + HS + '"><foreignObject x="0" y="0" width="816" height="' + HS + '"><style>' + SHEET_CSS.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</style>' + xml + '</foreignObject></svg>';
     var img = new Image();
     img.onload = function () {
-      var c = document.createElement('canvas'); c.width = 1632; c.height = H * 2;
-      var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
-      if (!sigHold || !box) { cb(null, c); return; }
+      var K = 2, c = document.createElement('canvas'); c.width = 816 * K; c.height = HS * K;
+      var g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      function finish() { cb(null, trimBottom(c, Math.round(1056 * K), 60 * K)); }
+      if (!sigHold) { finish(); return; }
+      var m = findMark(g, c.width, c.height);
+      if (!m) { finish(); return; }
+      g.fillStyle = '#fff'; g.fillRect(m.x0 - 2, m.y0 - 2, m.x1 - m.x0 + 5, m.y1 - m.y0 + 5);
       var si = new Image();
       si.onload = function () {
-        var b = baseSize(sigHold), k = 2; // canvas gấp đôi kích thước giấy
-        g.save(); g.beginPath(); g.rect((box.cx - box.w / 2) * k, (box.cy - box.h / 2) * k, box.w * k, box.h * k); g.clip();
-        g.translate((box.cx + sigHold.x) * k, (box.cy + sigHold.y) * k); g.rotate(sigHold.rot * Math.PI / 180);
+        var k = (m.x1 - m.x0 + 1) / FW, b = baseSize(sigHold), cx = (m.x0 + m.x1 + 1) / 2, cy = (m.y0 + m.y1 + 1) / 2;
+        g.save(); g.beginPath(); g.rect(m.x0, m.y0, m.x1 - m.x0 + 1, m.y1 - m.y0 + 1); g.clip();
+        g.translate(cx + sigHold.x * k, cy + sigHold.y * k); g.rotate(sigHold.rot * Math.PI / 180);
         g.drawImage(si, -b.w * sigHold.scale * k / 2, -b.h * sigHold.scale * k / 2, b.w * sigHold.scale * k, b.h * sigHold.scale * k); g.restore();
-        cb(null, c);
+        finish();
       };
-      si.onerror = function () { cb(null, c); };
+      si.onerror = finish;
       si.src = sigHold.src;
     };
     img.onerror = function () { cb(new Error('render')); };
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+  // tìm hình chữ nhật hồng đặc (#ff00ff) trên canvas
+  function findMark(g, w, hh) {
+    var d = g.getImageData(0, 0, w, hh).data, x0 = w, y0 = hh, x1 = -1, y1 = -1, x, y, i;
+    for (y = 0; y < hh; y++) for (x = 0; x < w; x++) { i = (y * w + x) * 4; if (d[i] > 235 && d[i + 1] < 30 && d[i + 2] > 235) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+    return x1 < 0 ? null : { x0: x0, y0: y0, x1: x1, y1: y1 };
+  }
+  // cắt phần trắng thừa ở đáy (giữ tối thiểu minH, chừa lề pad)
+  function trimBottom(c, minH, pad) {
+    var g = c.getContext('2d'), w = c.width, last = 0, y0, blk = 40, d;
+    for (y0 = c.height - blk; y0 >= 0 && !last; y0 -= blk) {
+      d = g.getImageData(0, y0, w, blk).data;
+      for (var i = d.length - 4; i >= 0; i -= 4) if (d[i] < 245 || d[i + 1] < 245 || d[i + 2] < 245) { last = y0 + Math.floor(i / 4 / w) + 1; break; }
+    }
+    var H2 = Math.min(c.height, Math.max(minH, last + pad));
+    if (H2 >= c.height) return c;
+    var o = document.createElement('canvas'); o.width = w; o.height = H2; o.getContext('2d').drawImage(c, 0, 0);
+    return o;
   }
   function fileBase() { return 'giay-uy-quyen-' + ((cur.name || val('name') || 'khach').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'khach'); }
   function exportImage(share) {
