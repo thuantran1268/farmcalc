@@ -219,4 +219,4 @@ html body .fc-bottom-nav button[aria-current=page]::before{inset:4px 3px;border-
 
 /* Lật trang: tránh thanh cuộn ngang khi trang xoay */
 html.fc-flip,html.fc-flip body{overflow-x:clip}
-html.fc-flip #app,html.fc-flip #fc-more,html.fc-flip #fc-chat,html.fc-flip #fc-learn{backface-visibility:hidden}
+html.fc-flip #app,html.fc-flip #fc-market,html.fc-flip #fc-more,html.fc-flip #fc-chat,html.fc-flip #fc-learn{backface-visibility:hidden}
