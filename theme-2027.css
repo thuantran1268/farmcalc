@@ -204,3 +204,15 @@ html body .fc-bottom-nav{display:flex;align-items:stretch;justify-content:stretc
 html body .fc-bottom-nav button{position:relative;isolation:isolate;flex:1 1 0;min-width:0;width:auto;height:100%;min-height:48px;padding:0 4px;border-radius:0;background:none;box-shadow:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 html body .fc-bottom-nav button[aria-current=page]{flex:2.4 1 0;padding:0 4px;background:none;box-shadow:none;color:#fff}
 html body .fc-bottom-nav button[aria-current=page]::before{content:"";position:absolute;inset:6px 2px;border-radius:999px;background:var(--t27-grad);box-shadow:0 6px 16px rgba(179,32,47,.35);z-index:-1}
+
+/* Thanh dưới v2: 4 mục chia đều, luôn hiện đủ chữ; mục đang chọn tô nền; có hiệu ứng khi chuyển */
+html body .fc-bottom-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:0 6px;height:62px}
+html body .fc-bottom-nav button,html body .fc-bottom-nav button[aria-current=page]{flex:none;width:auto;height:100%;min-height:48px;padding:6px 2px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:0}
+html body .fc-bottom-nav button svg,html body .fc-bottom-nav button[aria-current=page] svg{width:22px;height:22px;transition:transform .22s cubic-bezier(.2,.9,.3,1.3)}
+html body .fc-bottom-nav button span,html body .fc-bottom-nav button[aria-current=page] span{position:static;width:auto;height:auto;overflow:visible;clip:auto;font-size:11px;font-weight:600;line-height:1.1;white-space:nowrap}
+html body .fc-bottom-nav button[aria-current=page] svg{transform:scale(1.1);stroke-width:2}
+html body .fc-bottom-nav button[aria-current=page]::before{inset:4px 3px;border-radius:20px;animation:fcpill .3s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes fcpill{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@keyframes fcpg{from{opacity:0;transform:translateX(var(--dx,0))}to{opacity:1;transform:none}}
+.fc-pg{animation:fcpg .26s cubic-bezier(.2,.8,.2,1)}
+@media (prefers-reduced-motion:reduce){.fc-pg,html body .fc-bottom-nav button[aria-current=page]::before{animation:none}}
