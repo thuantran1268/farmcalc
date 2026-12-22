@@ -264,6 +264,42 @@
 
   /* ---------- tách nền chữ ký ---------- */
   function gray(d, i) { return 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; }
+  // Tìm các đường kẻ ô (dài, mảnh, nhạt hơn nét ký). Nét ký đậm giao với đường kẻ vẫn được giữ.
+  function gridMask(N, w, hh, hi) {
+    var G = new Uint8Array(w * hh), F = new Uint8Array(w * hh);
+    var FAINT = 0.36; // đậm hơn mức này (n nhỏ hơn) = nét ký thật, không coi là đường kẻ
+    for (var k = 0; k < F.length; k++) F[k] = (N[k] < hi && N[k] > FAINT) ? 1 : 0;
+    function pass(A, B, idx, thr) {
+      var vis = new Uint8Array(w * hh), GAP = 10;
+      for (var b = 0; b < B; b++) for (var a = 0; a < A; a++) {
+        if (!F[idx(a, b)] || vis[idx(a, b)]) continue;
+        var starts = false;
+        if (a === 0) starts = true; else { starts = true; for (var t = -1; t <= 1; t++) { var bb = b + t; if (bb >= 0 && bb < B && F[idx(a - 1, bb)]) starts = false; } }
+        if (!starts) continue;
+        var path = [], ca = a, cb = b;
+        for (;;) {
+          path.push(ca, cb); vis[idx(ca, cb)] = 1;
+          var found = false;
+          for (var da = 1; da <= GAP + 1 && !found; da++) {
+            var na = ca + da; if (na >= A) break;
+            var order = [0, -1, 1];
+            for (var q = 0; q < 3; q++) { var nb = cb + order[q]; if (nb >= 0 && nb < B && F[idx(na, nb)] && !vis[idx(na, nb)]) { ca = na; cb = nb; found = true; break; } }
+          }
+          if (!found) break;
+        }
+        if (path[path.length - 2] - path[0] < thr) continue;
+        // đánh dấu cả đoạn nối (cùng hàng) và vùng viền 2 px quanh đường kẻ
+        for (var pi = 0; pi < path.length; pi += 2) {
+          var pa = path[pi], pb = path[pi + 1];
+          for (var o = -2; o <= 2; o++) { var qb = pb + o; if (qb >= 0 && qb < B) { var id = idx(pa, qb); if (F[id]) G[id] = 1; } }
+          if (pi + 2 < path.length) { var na2 = path[pi + 2]; for (var ga = pa + 1; ga < na2; ga++) for (var o2 = -2; o2 <= 2; o2++) { var qb2 = pb + o2; if (qb2 >= 0 && qb2 < B) { var id2 = idx(ga, qb2); if (F[id2]) G[id2] = 1; } } }
+        }
+      }
+    }
+    pass(w, hh, function (a, b) { return b * w + a; }, Math.max(40, 0.14 * w));
+    pass(hh, w, function (a, b) { return a * w + b; }, Math.max(40, 0.14 * hh));
+    return G;
+  }
   function removeBg(srcCanvas, strength) {
     var w = srcCanvas.width, hh = srcCanvas.height;
     var ctx = srcCanvas.getContext('2d');
@@ -284,12 +320,18 @@
     }
     var hi = 0.93 - 0.2 * strength, lo = 0.62 - 0.25 * strength; // strength 0..1
     var minX = w, minY = hh, maxX = 0, maxY = 0;
+    // mức sáng chuẩn hóa từng điểm (1 = nền giấy) + nhận diện đường kẻ ô để xóa
+    var N = new Float32Array(w * hh);
+    for (y = 0; y < hh; y++) for (x = 0; x < w; x++) {
+      var fx0 = Math.min(gw - 1, x / cell), fy0 = Math.min(gh - 1, y / cell);
+      N[y * w + x] = gray(d, (y * w + x) * 4) / Math.max(40, bg[Math.floor(fy0) * gw + Math.floor(fx0)] || 255);
+    }
+    var G = gridMask(N, w, hh, hi);
     for (y = 0; y < hh; y++) for (x = 0; x < w; x++) {
       var i = (y * w + x) * 4;
-      var fx = Math.min(gw - 1, x / cell), fy = Math.min(gh - 1, y / cell);
-      var b0 = bg[Math.floor(fy) * gw + Math.floor(fx)] || 255;
-      var n = gray(d, i) / Math.max(40, b0);
+      var n = N[y * w + x];
       var a = (hi - n) / (hi - lo); a = a < 0 ? 0 : a > 1 ? 1 : a;
+      if (G[y * w + x]) a = 0;
       if (a > 0.04) {
         var r = d[i], gg = d[i + 1], bb = d[i + 2], k = 0.55; // làm đậm màu mực
         d[i] = r * k; d[i + 1] = gg * k; d[i + 2] = bb * k;
