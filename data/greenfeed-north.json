@@ -1,8 +1,8 @@
 {
   "source": "GREENFEED",
   "region": "Miền Bắc",
-  "checked_at": "2026-12-27T14:24+07:00",
-  "last_source_date": "2026-12-25",
+  "checked_at": "2026-12-28T15:20+07:00",
+  "last_source_date": "2026-12-26",
   "records": [
     {
       "date": "2026-10-01",
@@ -2696,6 +2696,50 @@
       "price_type": "range_midpoint",
       "price_min": 34500,
       "price_max": 35500
+    },
+    {
+      "date": "2026-12-26",
+      "product": "Gà Mía",
+      "region": "Miền Bắc",
+      "price": 51500,
+      "source": "GREENFEED",
+      "source_url": "https://www.greenfeed.com.vn/thuc-an-chan-nuoi-gia-suc-gia-cam/ngay-26-12-2026-gia-heo-hoi-ghi-nhan-xu-huong-tang-tro-lai-tai-cac-tinh-mien-bac-va-mien-trung-gia-ga-ri-va-ga-mia-ghi-nhan-giam-nhe-tai-mien-bac/",
+      "price_type": "range_midpoint",
+      "price_min": 50000,
+      "price_max": 53000
+    },
+    {
+      "date": "2026-12-26",
+      "product": "Gà Ri",
+      "region": "Miền Bắc",
+      "price": 50500,
+      "source": "GREENFEED",
+      "source_url": "https://www.greenfeed.com.vn/thuc-an-chan-nuoi-gia-suc-gia-cam/ngay-26-12-2026-gia-heo-hoi-ghi-nhan-xu-huong-tang-tro-lai-tai-cac-tinh-mien-bac-va-mien-trung-gia-ga-ri-va-ga-mia-ghi-nhan-giam-nhe-tai-mien-bac/",
+      "price_type": "range_midpoint",
+      "price_min": 50000,
+      "price_max": 51000
+    },
+    {
+      "date": "2026-12-26",
+      "product": "Heo hơi",
+      "region": "Miền Bắc",
+      "price": 49500,
+      "source": "GREENFEED",
+      "source_url": "https://www.greenfeed.com.vn/thuc-an-chan-nuoi-gia-suc-gia-cam/ngay-26-12-2026-gia-heo-hoi-ghi-nhan-xu-huong-tang-tro-lai-tai-cac-tinh-mien-bac-va-mien-trung-gia-ga-ri-va-ga-mia-ghi-nhan-giam-nhe-tai-mien-bac/",
+      "price_type": "reported_average",
+      "price_min": 48500,
+      "price_max": 51000
+    },
+    {
+      "date": "2026-12-26",
+      "product": "Vịt thịt",
+      "region": "Miền Bắc",
+      "price": 35500,
+      "source": "GREENFEED",
+      "source_url": "https://www.greenfeed.com.vn/thuc-an-chan-nuoi-gia-suc-gia-cam/ngay-26-12-2026-gia-heo-hoi-ghi-nhan-xu-huong-tang-tro-lai-tai-cac-tinh-mien-bac-va-mien-trung-gia-ga-ri-va-ga-mia-ghi-nhan-giam-nhe-tai-mien-bac/",
+      "price_type": "range_midpoint",
+      "price_min": 35000,
+      "price_max": 36000
     }
   ]
 }
